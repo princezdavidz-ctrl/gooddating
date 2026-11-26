@@ -36,4 +36,4 @@ The mobile UI is being implemented in milestones. Production authentication, per
 ## Notifications
 
 Notification inbox UI with category filters, read states, and prototype settings. Push delivery and persistence are not connected. See `docs/product/notifications.md`.
-\n\n## Devotionals\n\nDaily readings, reflection prompts, prayer and session-local journaling/bookmarks. See `docs/product/devotionals.md`.\n\n## Platform scope\n\nCovenant supports Android only. iOS is not in scope.\n
+\n\n## Devotionals\n\nDaily readings, reflection prompts, prayer and session-local journaling/bookmarks. See `docs/product/devotionals.md`.\n\n## Platform scope\n\nCovenant supports Android only. iOS is not in scope.\n\n\n## Membership\n\nPrototype Free and Covenant Plus tiers, plan selection and billing history UI. Pricing is illustrative; payment is not connected. See `docs/product/subscriptions.md`.\n
