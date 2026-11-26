@@ -1,0 +1,33 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+
+describe('AuthController', () => {
+  let controller: AuthController;
+  const auth = {
+    register: jest.fn(), login: jest.fn(), verifyOtp: jest.fn(),
+    refresh: jest.fn(), logout: jest.fn(), me: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AuthController],
+      providers: [{ provide: AuthService, useValue: auth }],
+    }).compile();
+    controller = module.get(AuthController);
+    jest.clearAllMocks();
+  });
+
+  it('forwards registration requests', async () => {
+    const dto = { email: 'member@example.com', password: 'secure-password', dateOfBirth: '1990-01-01' };
+    auth.register.mockResolvedValue({ challengeId: 'challenge' });
+    await expect(controller.register(dto)).resolves.toEqual({ challengeId: 'challenge' });
+    expect(auth.register).toHaveBeenCalledWith(dto);
+  });
+
+  it('forwards OTP verification', async () => {
+    const dto = { challengeId: '00000000-0000-4000-8000-000000000001', code: '123456' };
+    auth.verifyOtp.mockResolvedValue({ accessToken: 'access' });
+    await expect(controller.verifyOtp(dto)).resolves.toEqual({ accessToken: 'access' });
+  });
+});
