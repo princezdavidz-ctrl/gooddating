@@ -45,7 +45,7 @@ export class AuthService {
     const ttl = Number(this.config.get<string>('OTP_TTL_MINUTES', '10'));
     const challenge = await this.prisma.otpChallenge.create({
       data: {
-        userId, destination: email.toLowerCase(), codeHash: this.hash(code),
+        userId, destination: email.toLowerCase(), codeHash: await bcrypt.hash(code, 10),
         expiresAt: new Date(Date.now() + ttl * 60_000),
       },
     });
@@ -96,7 +96,7 @@ export class AuthService {
     }
     const maxAttempts = Number(this.config.get<string>('OTP_MAX_ATTEMPTS', '5'));
     if (challenge.attempts >= maxAttempts) throw new UnauthorizedException('Too many verification attempts.');
-    const matches = this.equalHash(challenge.codeHash, this.hash(dto.code));
+    const matches = await bcrypt.compare(dto.code, challenge.codeHash);
     if (!matches) {
       await this.prisma.otpChallenge.update({ where: { id: challenge.id }, data: { attempts: { increment: 1 } } });
       throw new UnauthorizedException('Verification code is incorrect.');
