@@ -55,7 +55,7 @@ class SplashScreen extends StatelessWidget {
           ),
           Positioned(
             top: 0, right: -45,
-            child: Icon(Icons.wb_sunny_outlined, size: 210, color: CovenantColors.gold.withValues(alpha: .12)),
+            child: Icon(Icons.wb_sunny_outlined, size: 210, color: CovenantColors.gold.withOpacity(.12)),
           ),
           SafeArea(
             child: Padding(
@@ -179,7 +179,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               width: i == index ? 22 : 8,
               height: 8,
               decoration: BoxDecoration(
-                color: i == index ? CovenantColors.burgundy : CovenantColors.gold.withValues(alpha: .45),
+                color: i == index ? CovenantColors.burgundy : CovenantColors.gold.withOpacity(.45),
                 borderRadius: BorderRadius.circular(10),
               ),
             )),
