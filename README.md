@@ -41,3 +41,8 @@ Notification inbox UI with category filters, read states, and prototype settings
 ## Settings and account management
 
 Privacy/discovery controls, password-change form, blocked-members view, app preferences, sign-out confirmation and account-deletion warning UI. These are prototype interactions; account security, persistence and server enforcement are not connected. See `docs/product/settings-and-account.md`.
+
+
+## Backend foundation
+
+A NestJS API foundation now lives in `backend/`, with PostgreSQL/Prisma data models for adult accounts, profiles, faith identity, partner preferences, privacy settings, OTP challenges, refresh sessions and blocks. Health and database-readiness endpoints are included. Authentication flows and production database migrations are not yet implemented. See `backend/README.md`.
