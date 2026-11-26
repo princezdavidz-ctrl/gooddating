@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gooddating/features/settings/presentation/settings_screen.dart';
+import '../lib/features/settings/presentation/settings_screen.dart';
 
 void main() {
   testWidgets('settings shows privacy, security and account controls', (tester) async {
