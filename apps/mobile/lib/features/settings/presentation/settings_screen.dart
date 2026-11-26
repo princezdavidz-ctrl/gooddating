@@ -1,0 +1,223 @@
+import 'package:flutter/material.dart';
+import '../../../app/app_theme.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _visible = true;
+  bool _showOnline = false;
+  bool _allowReadReceipts = true;
+  bool _darkMode = false;
+  bool _discoverable = true;
+  final List<String> _blockedUsers = [];
+
+  void _message(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _confirm(String title, String message, {required String action, required VoidCallback onConfirm, bool destructive = false}) async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            style: destructive ? FilledButton.styleFrom(backgroundColor: Colors.red.shade700) : null,
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+    if (accepted == true && mounted) onConfirm();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Settings')),
+    body: ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      children: [
+        _section('Privacy and discovery', [
+          SwitchListTile(
+            value: _visible,
+            onChanged: (value) => setState(() => _visible = value),
+            title: const Text('Show my profile'),
+            subtitle: const Text('Allow eligible members to discover your profile'),
+            activeColor: CovenantColors.burgundy,
+          ),
+          SwitchListTile(
+            value: _discoverable,
+            onChanged: (value) => setState(() => _discoverable = value),
+            title: const Text('Appear in discovery'),
+            subtitle: const Text('Pause discovery without deleting your account'),
+            activeColor: CovenantColors.burgundy,
+          ),
+          SwitchListTile(
+            value: _showOnline,
+            onChanged: (value) => setState(() => _showOnline = value),
+            title: const Text('Show online status'),
+            subtitle: const Text('Let matches see when you are active'),
+            activeColor: CovenantColors.burgundy,
+          ),
+          SwitchListTile(
+            value: _allowReadReceipts,
+            onChanged: (value) => setState(() => _allowReadReceipts = value),
+            title: const Text('Read receipts'),
+            subtitle: const Text('Share when you have read a message'),
+            activeColor: CovenantColors.burgundy,
+          ),
+        ]),
+        _section('Notifications', [
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined, color: CovenantColors.burgundy),
+            title: const Text('Notification preferences'),
+            subtitle: const Text('Manage likes, matches and messages'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _message('Notification preferences are available from the Notifications screen.'),
+          ),
+        ]),
+        _section('Account security', [
+          ListTile(
+            leading: const Icon(Icons.lock_outline, color: CovenantColors.burgundy),
+            title: const Text('Change password'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _changePassword,
+          ),
+          ListTile(
+            leading: const Icon(Icons.block_outlined, color: CovenantColors.burgundy),
+            title: const Text('Blocked members'),
+            subtitle: Text('${_blockedUsers.length} blocked'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _showBlockedMembers,
+          ),
+        ]),
+        _section('App preferences', [
+          SwitchListTile(
+            value: _darkMode,
+            onChanged: (value) {
+              setState(() => _darkMode = value);
+              _message('Theme preference is a prototype and is not applied yet.');
+            },
+            title: const Text('Dark appearance'),
+            subtitle: const Text('Use a darker colour scheme'),
+            activeColor: CovenantColors.burgundy,
+          ),
+          const ListTile(
+            leading: Icon(Icons.language_outlined, color: CovenantColors.burgundy),
+            title: Text('Language'),
+            subtitle: Text('English'),
+          ),
+        ]),
+        _section('Your account', [
+          ListTile(
+            leading: const Icon(Icons.logout, color: CovenantColors.burgundy),
+            title: const Text('Sign out'),
+            onTap: () => _confirm(
+              'Sign out?',
+              'You will need to sign in again to access Covenant.',
+              action: 'Sign out',
+              onConfirm: () => _message('Sign-out will be connected to authentication.'),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_outline, color: Colors.red),
+            title: const Text('Delete account', style: TextStyle(color: Colors.red)),
+            subtitle: const Text('Request permanent account deletion'),
+            onTap: () => _confirm(
+              'Delete your account?',
+              'Account deletion is permanent. Your profile, matches and messages may be removed according to the final data-retention policy. This prototype does not submit a deletion request.',
+              action: 'I understand',
+              destructive: true,
+              onConfirm: () => _message('Account deletion request is not connected yet.'),
+            ),
+          ),
+        ]),
+        const Padding(
+          padding: EdgeInsets.only(top: 12),
+          child: Text('Settings shown here are prototype preferences stored only while this screen is open. Server synchronisation and account actions will be added with the backend.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: CovenantColors.muted, fontSize: 12, height: 1.4)),
+        ),
+      ],
+    ),
+  );
+
+  Widget _section(String title, List<Widget> children) => Card(
+    color: CovenantColors.surface,
+    elevation: 0,
+    margin: const EdgeInsets.only(bottom: 14),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: const BorderSide(color: CovenantColors.border),
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: Text(title, style: const TextStyle(color: CovenantColors.burgundy, fontWeight: FontWeight.bold)),
+      ),
+      ...children,
+    ]),
+  );
+
+  Future<void> _changePassword() async {
+    final formKey = GlobalKey<FormState>();
+    final current = TextEditingController();
+    final next = TextEditingController();
+    final confirm = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Change password'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(controller: current, obscureText: true, decoration: const InputDecoration(labelText: 'Current password'), validator: (v) => (v == null || v.isEmpty) ? 'Enter your current password' : null),
+            TextFormField(controller: next, obscureText: true, decoration: const InputDecoration(labelText: 'New password'), validator: (v) => (v == null || v.length < 8) ? 'Use at least 8 characters' : null),
+            TextFormField(controller: confirm, obscureText: true, decoration: const InputDecoration(labelText: 'Confirm new password'), validator: (v) => v != next.text ? 'Passwords do not match' : null),
+          ])),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () {
+            if (formKey.currentState!.validate()) Navigator.pop(dialogContext, true);
+          }, child: const Text('Continue')),
+        ],
+      ),
+    );
+    current.dispose();
+    next.dispose();
+    confirm.dispose();
+    if (saved == true && mounted) _message('Password changes require the authentication service and are not connected yet.');
+  }
+
+  void _showBlockedMembers() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: _blockedUsers.isEmpty
+            ? const Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.block, size: 38, color: CovenantColors.gold),
+                SizedBox(height: 12),
+                Text('No blocked members', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                SizedBox(height: 8),
+                Text('Members you block will appear here. Blocking is currently a local prototype action.', textAlign: TextAlign.center),
+              ])
+            : Column(mainAxisSize: MainAxisSize.min, children: _blockedUsers.map((name) => ListTile(
+                title: Text(name),
+                trailing: TextButton(onPressed: () => setState(() => _blockedUsers.remove(name)), child: const Text('Unblock')),
+              )).toList(),
+        ),
+      ),
+    );
+  }
+}
