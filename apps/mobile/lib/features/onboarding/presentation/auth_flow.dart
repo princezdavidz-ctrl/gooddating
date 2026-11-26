@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
+import 'profile_setup.dart';
 
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.compact = false});
@@ -276,7 +277,7 @@ class OtpScreen extends StatelessWidget {
       const _Field(label: '6-digit verification code', icon: Icons.verified_user_outlined,
           keyboardType: TextInputType.number),
       const SizedBox(height: 22),
-      ElevatedButton(onPressed: () {}, child: const Text('Verify account')),
+      ElevatedButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileSetupFlow())), child: const Text('Verify account')),
       Center(child: TextButton(onPressed: () {}, child: const Text('Resend code'))),
     ],
   );
