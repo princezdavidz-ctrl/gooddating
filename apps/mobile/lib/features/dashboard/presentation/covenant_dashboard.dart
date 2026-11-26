@@ -5,6 +5,7 @@ import '../../matching/presentation/matches_screen.dart';
 import '../../messaging/presentation/conversations_screen.dart';
 import '../../calls/presentation/calls_screen.dart';
 import '../../safety/presentation/safety_centre_screen.dart';\nimport '../../notifications/presentation/notifications_screen.dart';\nimport '../../devotionals/presentation/devotionals_screen.dart';\nimport '../../subscriptions/presentation/subscriptions_screen.dart';
+import '../../settings/presentation/settings_screen.dart';
 
 class CovenantDashboard extends StatefulWidget {
   const CovenantDashboard({super.key});
@@ -255,7 +256,7 @@ class _CovenantDrawer extends StatelessWidget {
       _DrawerItem(icon: Icons.shield_outlined, title: 'Safety centre', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const SafetyCentreScreen())); }),
       _DrawerItem(icon: Icons.call_outlined, title: 'Call history', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const CallsScreen())); }),
       _DrawerItem(icon: Icons.workspace_premium_outlined, title: 'Subscription', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionsScreen())); }),
-      _DrawerItem(icon: Icons.settings_outlined, title: 'Settings', onTap: () => _openInfo(context, 'Settings', 'Manage account, privacy and notification preferences here.', closeDrawer: true)),
+      _DrawerItem(icon: Icons.settings_outlined, title: 'Settings', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())); }),
       const Spacer(),
       const Divider(color: CovenantColors.border),
       const Padding(padding: EdgeInsets.all(16), child: Text('Faith • Love • Forever', style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', fontSize: 12))),
