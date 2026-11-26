@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
+import '../../dashboard/presentation/covenant_dashboard.dart';
 
 class PartnerPreferencesFlow extends StatefulWidget {
   const PartnerPreferencesFlow({super.key});
@@ -229,8 +230,8 @@ class PreferencesCompleteScreen extends StatelessWidget {
           style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', height: 1.5)),
         const SizedBox(height: 28),
         ElevatedButton(
-          onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
-          child: const Text('Finish'),
+          onPressed: () => Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const CovenantDashboard()), (route) => false),
+          child: const Text('Enter Covenant'),
         ),
       ]),
     )),
