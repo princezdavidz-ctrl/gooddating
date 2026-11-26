@@ -25,11 +25,11 @@ class _CovenantDashboardState extends State<CovenantDashboard> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_titles[_tab], style: const TextStyle(fontWeight: FontWeight.bold)),
-        leading: IconButton(
+        leading: Builder(builder: (context) => IconButton(
           tooltip: 'Open menu',
           icon: const Icon(Icons.menu_rounded),
           onPressed: () => Scaffold.of(context).openDrawer(),
-        ),
+        )),
         actions: [
           IconButton(
             tooltip: 'Notifications',
@@ -246,10 +246,10 @@ class _CovenantDrawer extends StatelessWidget {
           Text('Faith first. Genuine connection.', style: TextStyle(color: Colors.white70, fontFamily: 'Arial', fontSize: 12)),
         ]),
       ),
-      _DrawerItem(icon: Icons.menu_book_outlined, title: 'Devotionals', onTap: () => _openInfo(context, 'Devotionals', 'Faith reflections and devotionals will be available here.')),
-      _DrawerItem(icon: Icons.shield_outlined, title: 'Safety centre', onTap: () => _openInfo(context, 'Safety centre', 'Find guidance for blocking, reporting and safer connections.')),
-      _DrawerItem(icon: Icons.workspace_premium_outlined, title: 'Subscription', onTap: () => _openInfo(context, 'Subscription', 'Membership plans and payment options will be introduced here.')),
-      _DrawerItem(icon: Icons.settings_outlined, title: 'Settings', onTap: () => _openInfo(context, 'Settings', 'Manage account, privacy and notification preferences here.')),
+      _DrawerItem(icon: Icons.menu_book_outlined, title: 'Devotionals', onTap: () => _openInfo(context, 'Devotionals', 'Faith reflections and devotionals will be available here.', closeDrawer: true)),
+      _DrawerItem(icon: Icons.shield_outlined, title: 'Safety centre', onTap: () => _openInfo(context, 'Safety centre', 'Find guidance for blocking, reporting and safer connections.', closeDrawer: true)),
+      _DrawerItem(icon: Icons.workspace_premium_outlined, title: 'Subscription', onTap: () => _openInfo(context, 'Subscription', 'Membership plans and payment options will be introduced here.', closeDrawer: true)),
+      _DrawerItem(icon: Icons.settings_outlined, title: 'Settings', onTap: () => _openInfo(context, 'Settings', 'Manage account, privacy and notification preferences here.', closeDrawer: true)),
       const Spacer(),
       const Divider(color: CovenantColors.border),
       const Padding(padding: EdgeInsets.all(16), child: Text('Faith • Love • Forever', style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', fontSize: 12))),
@@ -319,8 +319,8 @@ class _EmptyState extends StatelessWidget {
   );
 }
 
-void _openInfo(BuildContext context, String title, String message) {
-  Navigator.pop(context);
+void _openInfo(BuildContext context, String title, String message, {bool closeDrawer = false}) {
+  if (closeDrawer) Navigator.pop(context);
   Navigator.push(context, MaterialPageRoute(builder: (_) => _InfoScreen(title: title, message: message)));
 }
 
