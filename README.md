@@ -31,3 +31,8 @@ The Flutter application lives in `apps/mobile`.
 NestJS, Node.js, PostgreSQL, Prisma, REST APIs, WebSockets, and background jobs.
 
 The mobile UI is being implemented in milestones. Production authentication, persistence, APIs, payments, mutual-match creation, message delivery, attachments, notifications, calling transport, device permissions and server-enforced safety actions are not yet connected. Chat messages entered in the current prototype remain in local memory only.
+
+
+## Notifications
+
+Notification inbox UI with category filters, read states, and prototype settings. Push delivery and persistence are not connected. See `docs/product/notifications.md`.
