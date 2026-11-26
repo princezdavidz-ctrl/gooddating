@@ -46,3 +46,8 @@ Privacy/discovery controls, password-change form, blocked-members view, app pref
 ## Backend foundation
 
 A NestJS API foundation now lives in `backend/`, with PostgreSQL/Prisma data models for adult accounts, profiles, faith identity, partner preferences, privacy settings, OTP challenges, refresh sessions and blocks. Health and database-readiness endpoints are included. Authentication flows and production database migrations are not yet implemented. See `backend/README.md`.
+
+
+## Authentication API
+
+Email registration and login with OTP verification, bcrypt password/OTP hashing, JWT access tokens, single-use refresh-token rotation, protected account endpoint and logout revocation are implemented in `backend/src/auth/`. SMTP credentials and separate JWT secrets must be configured. SMS verification, account recovery, distributed rate limiting and production security validation remain outstanding. See `docs/security/authentication-and-otp.md`.
