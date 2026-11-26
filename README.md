@@ -1,6 +1,6 @@
 # Covenant
 
-Christian dating and marriage platform for adults across Christian denominations. Flutter mobile application for Android and iOS.
+Christian dating and marriage platform for adults across Christian denominations. Android-only Flutter mobile application.
 
 ## Product constraints
 - Serious relationships and marriage are the primary purpose.
@@ -16,7 +16,7 @@ The Flutter application lives in `apps/mobile`.
 - Authentication actions are UI placeholders until the backend authentication service is implemented.
 
 ## Repository layout
-- `apps/mobile`: Flutter client, Android/iOS projects, assets, feature-first Dart source, tests.
+- `apps/mobile`: Flutter client, Android project, assets, feature-first Dart source, tests.
 - `backend`: planned NestJS modular API, Prisma schema/migrations, API tests.
 - `admin`: future web administration application.
 - `docs`: architecture, API, product, and security documentation.
@@ -36,3 +36,4 @@ The mobile UI is being implemented in milestones. Production authentication, per
 ## Notifications
 
 Notification inbox UI with category filters, read states, and prototype settings. Push delivery and persistence are not connected. See `docs/product/notifications.md`.
+\n\n## Devotionals\n\nDaily readings, reflection prompts, prayer and session-local journaling/bookmarks. See `docs/product/devotionals.md`.\n\n## Platform scope\n\nCovenant supports Android only. iOS is not in scope.\n
