@@ -18,6 +18,6 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SafetyCentreScreen()));
     expect(find.text('Your safety comes first'), findsOneWidget);
     expect(find.text('Protect your information'), findsOneWidget);
-    expect(find.text('Privacy and consent'), findsNothing);
+    expect(find.text('Privacy and consent'), findsOneWidget);
   });
 }
