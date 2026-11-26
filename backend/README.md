@@ -1,0 +1,29 @@
+# Covenant API
+
+NestJS + PostgreSQL + Prisma backend foundation for the Covenant Android application.
+
+## Requirements
+- Node.js 20+
+- npm
+- PostgreSQL 15+
+
+## Local setup
+1. Copy `.env.example` to `.env`.
+2. Set a local PostgreSQL `DATABASE_URL`.
+3. Install dependencies: `npm install`.
+4. Generate Prisma client: `npm run prisma:generate`.
+5. Apply the initial schema in development: `npm run prisma:migrate:dev -- --name init`.
+6. Start API: `npm run start:dev`.
+
+The API listens on port 3000 by default. Health endpoint: `GET /api/v1/health`. Database readiness endpoint: `GET /api/v1/health/ready`.
+
+## Security baseline
+- Helmet security headers.
+- Explicit CORS origin allowlist.
+- Global DTO validation with unknown-property rejection.
+- PostgreSQL connection managed by Prisma.
+- OTP values and refresh tokens are represented as hashes in the data model; delivery and authentication flows are not implemented yet.
+- Never commit `.env`, credentials, signing keys or real OTP values.
+
+## Current scope
+This milestone establishes application bootstrap, database connectivity and initial account/profile/faith/preferences/privacy/session/block data structures. Authentication, OTP delivery, access-token issuance, authorization, API modules and production migrations are later milestones. No AI packages or AI services are used.
