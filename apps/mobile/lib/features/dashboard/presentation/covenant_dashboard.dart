@@ -4,7 +4,7 @@ import '../../discovery/presentation/discovery_screen.dart';
 import '../../matching/presentation/matches_screen.dart';
 import '../../messaging/presentation/conversations_screen.dart';
 import '../../calls/presentation/calls_screen.dart';
-import '../../safety/presentation/safety_centre_screen.dart';
+import '../../safety/presentation/safety_centre_screen.dart';\nimport '../../notifications/presentation/notifications_screen.dart';
 
 class CovenantDashboard extends StatefulWidget {
   const CovenantDashboard({super.key});
@@ -38,7 +38,7 @@ class _CovenantDashboardState extends State<CovenantDashboard> {
         actions: [
           IconButton(
             tooltip: 'Notifications',
-            onPressed: () => _openInfo(context, 'Notifications', 'Your important updates will appear here.'),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
             icon: const Icon(Icons.notifications_none_rounded),
           ),
           const SizedBox(width: 6),
