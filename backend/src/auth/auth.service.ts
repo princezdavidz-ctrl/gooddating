@@ -4,7 +4,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { AccountStatus } from '@prisma/client';
-import { randomInt, randomUUID, createHash, timingSafeEqual } from 'crypto';
+import { randomInt, randomUUID, createHash } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailOtpService } from './email-otp.service';
@@ -23,12 +23,6 @@ export class AuthService {
 
   private hash(value: string): string {
     return createHash('sha256').update(value).digest('hex');
-  }
-
-  private equalHash(left: string, right: string): boolean {
-    const a = Buffer.from(left, 'hex');
-    const b = Buffer.from(right, 'hex');
-    return a.length === b.length && timingSafeEqual(a, b);
   }
 
   private isAdult(date: Date): boolean {
