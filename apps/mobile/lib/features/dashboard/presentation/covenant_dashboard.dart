@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
 import '../../discovery/presentation/discovery_screen.dart';
+import '../../matching/presentation/matches_screen.dart';
+import '../../messaging/presentation/conversations_screen.dart';
 
 class CovenantDashboard extends StatefulWidget {
   const CovenantDashboard({super.key});
@@ -19,8 +21,8 @@ class _CovenantDashboardState extends State<CovenantDashboard> {
     final pages = [
       _HomePage(onDiscover: () => setState(() => _tab = 1)),
       const DiscoveryScreen(),
-      const _MatchesPage(),
-      const _MessagesPage(),
+      const MatchesScreen(),
+      const ConversationsScreen(),
       const _ProfilePage(),
     ];
     return Scaffold(
