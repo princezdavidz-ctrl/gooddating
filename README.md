@@ -12,7 +12,7 @@ Christian dating and marriage platform for adults across Christian denominations
 The Flutter application lives in `apps/mobile`.
 - Flutter/Dart with Material 3.
 - Ivory, burgundy and gold design system.
-- Implemented first screens: splash, welcome, onboarding, sign-in, registration and OTP verification.
+- Implemented screens: splash, welcome, onboarding, sign-in, registration, OTP prototype, adult eligibility, personal details, Christian identity, and profile-photo guidance.
 - Authentication actions are UI placeholders until the backend authentication service is implemented.
 
 ## Repository layout
