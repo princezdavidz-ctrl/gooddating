@@ -1,0 +1,39 @@
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
+import { Request } from 'express';
+import { AuthService } from './auth.service';
+import { AccessTokenGuard } from './access-token.guard';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
+import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { RefreshDto } from './dto/refresh.dto';
+
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly auth: AuthService) {}
+
+  @Post('register')
+  register(@Body() dto: RegisterDto) { return this.auth.register(dto); }
+
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  login(@Body() dto: LoginDto) { return this.auth.login(dto); }
+
+  @Post('verify-otp')
+  @HttpCode(HttpStatus.OK)
+  verifyOtp(@Body() dto: VerifyOtpDto) { return this.auth.verifyOtp(dto); }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  refresh(@Body() dto: RefreshDto) { return this.auth.refresh(dto.refreshToken); }
+
+  @Post('logout')
+  @UseGuards(AccessTokenGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  logout(@Req() req: Request & { user: { id: string } }, @Body() dto: RefreshDto) {
+    return this.auth.logout(req.user.id, dto.refreshToken);
+  }
+
+  @Get('me')
+  @UseGuards(AccessTokenGuard)
+  me(@Req() req: Request & { user: { id: string } }) { return this.auth.me(req.user.id); }
+}
