@@ -1,0 +1,170 @@
+import {
+  ConflictException, ForbiddenException, Injectable, UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { AccountStatus } from '@prisma/client';
+import { randomInt, randomUUID, createHash, timingSafeEqual } from 'crypto';
+import * as bcrypt from 'bcryptjs';
+import { PrismaService } from '../prisma/prisma.service';
+import { EmailOtpService } from './email-otp.service';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
+import { VerifyOtpDto } from './dto/verify-otp.dto';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwt: JwtService,
+    private readonly config: ConfigService,
+    private readonly emailOtp: EmailOtpService,
+  ) {}
+
+  private hash(value: string): string {
+    return createHash('sha256').update(value).digest('hex');
+  }
+
+  private equalHash(left: string, right: string): boolean {
+    const a = Buffer.from(left, 'hex');
+    const b = Buffer.from(right, 'hex');
+    return a.length === b.length && timingSafeEqual(a, b);
+  }
+
+  private isAdult(date: Date): boolean {
+    const now = new Date();
+    let age = now.getFullYear() - date.getFullYear();
+    const birthdayPending = now.getMonth() < date.getMonth()
+      || (now.getMonth() === date.getMonth() && now.getDate() < date.getDate());
+    if (birthdayPending) age -= 1;
+    return !Number.isNaN(date.getTime()) && age >= 18 && date <= now;
+  }
+
+  private async issueOtp(userId: string, email: string) {
+    const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+    const ttl = Number(this.config.get<string>('OTP_TTL_MINUTES', '10'));
+    const challenge = await this.prisma.otpChallenge.create({
+      data: {
+        userId, destination: email.toLowerCase(), codeHash: this.hash(code),
+        expiresAt: new Date(Date.now() + ttl * 60_000),
+      },
+    });
+    try {
+      await this.emailOtp.send(email, code);
+    } catch (error) {
+      await this.prisma.otpChallenge.delete({ where: { id: challenge.id } });
+      throw error;
+    }
+    return { challengeId: challenge.id, expiresInSeconds: ttl * 60, destination: email };
+  }
+
+  async register(dto: RegisterDto) {
+    const email = dto.email.trim().toLowerCase();
+    const dob = new Date(dto.dateOfBirth);
+    if (!this.isAdult(dob)) throw new ForbiddenException('Covenant is available to adults aged 18 and above.');
+    const existing = await this.prisma.user.findUnique({ where: { email } });
+    if (existing) throw new ConflictException('An account already exists for this email.');
+    const passwordHash = await bcrypt.hash(dto.password, 12);
+    const user = await this.prisma.user.create({
+      data: { email, passwordHash, dateOfBirth: dob, status: AccountStatus.PENDING },
+    });
+    try {
+      const verification = await this.issueOtp(user.id, email);
+      return { message: 'Verification code sent.', ...verification };
+    } catch (error) {
+      await this.prisma.user.delete({ where: { id: user.id } });
+      throw error;
+    }
+  }
+
+  async login(dto: LoginDto) {
+    const email = dto.email.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user?.passwordHash || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+      throw new UnauthorizedException('Email or password is incorrect.');
+    }
+    if (user.status !== AccountStatus.ACTIVE || !user.emailVerifiedAt) {
+      throw new ForbiddenException('Verify your email before signing in.');
+    }
+    return { message: 'Verification code sent.', ...(await this.issueOtp(user.id, email)) };
+  }
+
+  async verifyOtp(dto: VerifyOtpDto) {
+    const challenge = await this.prisma.otpChallenge.findUnique({ where: { id: dto.challengeId } });
+    if (!challenge || challenge.consumedAt || challenge.expiresAt <= new Date()) {
+      throw new UnauthorizedException('Verification code is invalid or expired.');
+    }
+    const maxAttempts = Number(this.config.get<string>('OTP_MAX_ATTEMPTS', '5'));
+    if (challenge.attempts >= maxAttempts) throw new UnauthorizedException('Too many verification attempts.');
+    const matches = this.equalHash(challenge.codeHash, this.hash(dto.code));
+    if (!matches) {
+      await this.prisma.otpChallenge.update({ where: { id: challenge.id }, data: { attempts: { increment: 1 } } });
+      throw new UnauthorizedException('Verification code is incorrect.');
+    }
+    await this.prisma.$transaction([
+      this.prisma.otpChallenge.update({ where: { id: challenge.id }, data: { consumedAt: new Date() } }),
+      this.prisma.otpChallenge.updateMany({
+        where: { userId: challenge.userId, id: { not: challenge.id }, consumedAt: null },
+        data: { consumedAt: new Date() },
+      }),
+      this.prisma.user.update({
+        where: { id: challenge.userId },
+        data: { emailVerifiedAt: new Date(), status: AccountStatus.ACTIVE },
+      }),
+      this.prisma.userSettings.upsert({
+        where: { userId: challenge.userId },
+        create: { userId: challenge.userId },
+        update: {},
+      }),
+    ]);
+    return this.createSession(challenge.userId, challenge.destination);
+  }
+
+  private async createSession(userId: string, email: string) {
+    const accessToken = await this.jwt.signAsync({ sub: userId, email, type: 'access' });
+    const refreshSecret = this.config.getOrThrow<string>('JWT_REFRESH_SECRET');
+    const refreshToken = await this.jwt.signAsync(
+      { sub: userId, type: 'refresh', jti: randomUUID() },
+      { secret: refreshSecret, expiresIn: Number(this.config.get<string>('JWT_REFRESH_TTL_DAYS', '30')) * 86400 },
+    );
+    const payload = this.jwt.decode(refreshToken) as { exp: number };
+    await this.prisma.refreshSession.create({
+      data: { userId, tokenHash: this.hash(refreshToken), expiresAt: new Date(payload.exp * 1000) },
+    });
+    return { tokenType: 'Bearer', accessToken, refreshToken, expiresIn: this.config.get<string>('JWT_ACCESS_TTL', '15m') };
+  }
+
+  async refresh(token: string) {
+    let payload: any;
+    try {
+      payload = await this.jwt.verifyAsync(token, { secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET') });
+    } catch {
+      throw new UnauthorizedException('Invalid or expired refresh token.');
+    }
+    if (payload.type !== 'refresh' || typeof payload.sub !== 'string') throw new UnauthorizedException('Invalid refresh token.');
+    const tokenHash = this.hash(token);
+    const session = await this.prisma.refreshSession.findUnique({ where: { tokenHash }, include: { user: true } });
+    if (!session || session.revokedAt || session.expiresAt <= new Date() || session.user.status !== AccountStatus.ACTIVE) {
+      throw new UnauthorizedException('Refresh session is no longer valid.');
+    }
+    await this.prisma.refreshSession.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+    return this.createSession(session.userId, session.user.email ?? '');
+  }
+
+  async logout(userId: string, token: string) {
+    const tokenHash = this.hash(token);
+    await this.prisma.refreshSession.updateMany({
+      where: { userId, tokenHash, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  async me(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, status: true, dateOfBirth: true, emailVerifiedAt: true, createdAt: true },
+    });
+    if (!user || user.status !== AccountStatus.ACTIVE) throw new UnauthorizedException();
+    return user;
+  }
+}
