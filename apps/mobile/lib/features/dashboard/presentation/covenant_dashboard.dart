@@ -4,7 +4,7 @@ import '../../discovery/presentation/discovery_screen.dart';
 import '../../matching/presentation/matches_screen.dart';
 import '../../messaging/presentation/conversations_screen.dart';
 import '../../calls/presentation/calls_screen.dart';
-import '../../safety/presentation/safety_centre_screen.dart';\nimport '../../notifications/presentation/notifications_screen.dart';\nimport '../../devotionals/presentation/devotionals_screen.dart';
+import '../../safety/presentation/safety_centre_screen.dart';\nimport '../../notifications/presentation/notifications_screen.dart';\nimport '../../devotionals/presentation/devotionals_screen.dart';\nimport '../../subscriptions/presentation/subscriptions_screen.dart';
 
 class CovenantDashboard extends StatefulWidget {
   const CovenantDashboard({super.key});
@@ -254,7 +254,7 @@ class _CovenantDrawer extends StatelessWidget {
       _DrawerItem(icon: Icons.menu_book_outlined, title: 'Devotionals', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const DevotionalsScreen())); }),
       _DrawerItem(icon: Icons.shield_outlined, title: 'Safety centre', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const SafetyCentreScreen())); }),
       _DrawerItem(icon: Icons.call_outlined, title: 'Call history', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const CallsScreen())); }),
-      _DrawerItem(icon: Icons.workspace_premium_outlined, title: 'Subscription', onTap: () => _openInfo(context, 'Subscription', 'Membership plans and payment options will be introduced here.', closeDrawer: true)),
+      _DrawerItem(icon: Icons.workspace_premium_outlined, title: 'Subscription', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionsScreen())); }),
       _DrawerItem(icon: Icons.settings_outlined, title: 'Settings', onTap: () => _openInfo(context, 'Settings', 'Manage account, privacy and notification preferences here.', closeDrawer: true)),
       const Spacer(),
       const Divider(color: CovenantColors.border),
