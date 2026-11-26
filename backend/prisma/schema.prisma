@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  DELETION_REQUESTED
+  DELETED
+}
+
+enum Gender {
+  WOMAN
+  MAN
+  NON_BINARY
+  PREFER_NOT_TO_SAY
+}
+
+enum RelationshipIntent {
+  MARRIAGE
+  LONG_TERM
+}
+
+enum Visibility {
+  VISIBLE
+  PAUSED
+  HIDDEN
+}
+
+model User {
+  id                 String          @id @default(uuid()) @db.Uuid
+  email              String?         @unique
+  phoneNumber        String?         @unique
+  passwordHash       String?
+  dateOfBirth        DateTime
+  emailVerifiedAt    DateTime?
+  phoneVerifiedAt    DateTime?
+  status             AccountStatus  @default(PENDING)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  profile            Profile?
+  faithProfile       FaithProfile?
+  preferences        PartnerPreference?
+  settings           UserSettings?
+  otpChallenges      OtpChallenge[]
+  refreshSessions    RefreshSession[]
+  blocksInitiated    UserBlock[]     @relation("BlockInitiator")
+  blocksReceived     UserBlock[]     @relation("BlockRecipient")
+  deletionRequestedAt DateTime?
+  deletedAt          DateTime?
+
+  @@index([status, createdAt])
+}
+
+model Profile {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @db.Uuid
+  fullName    String
+  gender      Gender
+  city        String
+  countryCode String   @default("KE")
+  bio         String?  @db.VarChar(500)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FaithProfile {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @unique @db.Uuid
+  denomination       String
+  churchAttendance   String?
+  faithValues        String[] @default([])
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PartnerPreference {
+  id                    String             @id @default(uuid()) @db.Uuid
+  userId                String             @unique @db.Uuid
+  minimumAge            Int                @default(18)
+  maximumAge            Int                @default(80)
+  locationScope         String             @default("COUNTRY")
+  allowLongDistance     Boolean            @default(false)
+  denominations         String[]           @default([])
+  faithValues           String[]           @default([])
+  relationshipIntent    RelationshipIntent @default(MARRIAGE)
+  marriageTimeline      String?
+  churchImportance      String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  user                  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([minimumAge, maximumAge])
+}
+
+model UserSettings {
+  id                 String     @id @default(uuid()) @db.Uuid
+  userId             String     @unique @db.Uuid
+  visibility         Visibility @default(VISIBLE)
+  showOnlineStatus   Boolean    @default(false)
+  readReceipts       Boolean    @default(true)
+  likesNotifications Boolean    @default(true)
+  matchesNotifications Boolean  @default(true)
+  messagesNotifications Boolean @default(true)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  user               User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model OtpChallenge {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  destination String
+  codeHash    String
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  attempts    Int       @default(0)
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([destination, createdAt])
+}
+
+model RefreshSession {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  userAgent   String?
+  ipAddress   String?
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model UserBlock {
+  id          String   @id @default(uuid()) @db.Uuid
+  blockerId   String   @db.Uuid
+  blockedId   String   @db.Uuid
+  reason      String?
+  createdAt   DateTime @default(now())
+  blocker     User     @relation("BlockInitiator", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked     User     @relation("BlockRecipient", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
