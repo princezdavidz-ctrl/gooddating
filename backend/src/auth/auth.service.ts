@@ -147,7 +147,11 @@ export class AuthService {
     if (!session || session.revokedAt || session.expiresAt <= new Date() || session.user.status !== AccountStatus.ACTIVE) {
       throw new UnauthorizedException('Refresh session is no longer valid.');
     }
-    await this.prisma.refreshSession.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+    const rotation = await this.prisma.refreshSession.updateMany({
+      where: { id: session.id, revokedAt: null, expiresAt: { gt: new Date() } },
+      data: { revokedAt: new Date() },
+    });
+    if (rotation.count !== 1) throw new UnauthorizedException('Refresh token has already been used.');
     return this.createSession(session.userId, session.user.email ?? '');
   }
 
