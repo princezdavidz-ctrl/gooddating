@@ -58,8 +58,20 @@ describe('MessagingService', () => {
   it('records read receipts only for messages sent by the other member', async () => {
     const result = await service.markRead(userId, conversationId);
     expect(result.updated).toBe(1);
+    expect(result.readReceiptsEnabled).toBe(true);
     expect(prisma.message.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ conversationId, senderId: { not: userId }, seenAt: null }),
+      data: expect.objectContaining({ seenAt: expect.any(Date), readAt: expect.any(Date) }),
     }));
   });
+
+  it('keeps read timestamps private when the recipient disables read receipts', async () => {
+    prisma.userSettings.findUnique.mockResolvedValue({ readReceipts: false });
+    const result = await service.markRead(userId, conversationId);
+    expect(result.readReceiptsEnabled).toBe(false);
+    const update = prisma.message.updateMany.mock.calls[0][0];
+    expect(update.data.seenAt).toBeInstanceOf(Date);
+    expect(update.data).not.toHaveProperty('readAt');
+  });
 });
+
