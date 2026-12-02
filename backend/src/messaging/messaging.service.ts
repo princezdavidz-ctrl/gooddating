@@ -98,6 +98,15 @@ export class MessagingService {
     return message;
   }
 
+  async markDelivered(userId: string, conversationId: string) {
+    const conversation = await this.getAuthorizedConversation(userId, conversationId);
+    const result = await this.prisma.message.updateMany({
+      where: { conversationId: conversation.id, senderId: { not: userId }, deliveredAt: null },
+      data: { deliveredAt: new Date() },
+    });
+    return { updated: result.count };
+  }
+
   async markRead(userId: string, conversationId: string) {
     const conversation = await this.getAuthorizedConversation(userId, conversationId);
     const result = await this.prisma.message.updateMany({
