@@ -51,3 +51,8 @@ A NestJS API foundation now lives in `backend/`, with PostgreSQL/Prisma data mod
 ## Authentication API
 
 Email registration and login with OTP verification, bcrypt password/OTP hashing, JWT access tokens, single-use refresh-token rotation, protected account endpoint and logout revocation are implemented in `backend/src/auth/`. SMTP credentials and separate JWT secrets must be configured. SMS verification, account recovery, distributed rate limiting and production security validation remain outstanding. See `docs/security/authentication-and-otp.md`.
+
+
+## Profiles, faith and preferences API
+
+Protected profile, Christian faith identity, partner preferences, privacy settings and blocked-member endpoints are implemented in `backend/src/profiles/`. The API derives the account from the access token and exposes profile completion status. Profile-photo upload awaits a configured private media-storage provider. See `docs/api/profiles-faith-preferences.md`.
