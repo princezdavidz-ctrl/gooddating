@@ -12,7 +12,7 @@ NestJS + PostgreSQL + Prisma backend foundation for the Covenant Android applica
 2. Set a local PostgreSQL `DATABASE_URL`.
 3. Install dependencies: `npm install`.
 4. Generate Prisma client: `npm run prisma:generate`.
-5. Apply the initial schema in development: `npm run prisma:migrate:dev -- --name init`.
+5. Apply the checked-in baseline and messaging migrations: `npm run prisma:migrate:deploy`.
 6. Start API: `npm run start:dev`.
 
 The API listens on port 3000 by default. Health endpoint: `GET /api/v1/health`. Database readiness endpoint: `GET /api/v1/health/ready`.
@@ -26,7 +26,7 @@ The API listens on port 3000 by default. Health endpoint: `GET /api/v1/health`. 
 - Never commit `.env`, credentials, signing keys or real OTP values.
 
 ## Current scope
-This milestone establishes application bootstrap, database connectivity and initial account/profile/faith/preferences/privacy/session/block data structures. Authentication, OTP delivery, access-token issuance, authorization, API modules and production migrations are later milestones. No AI packages or AI services are used.
+The API includes authentication, protected profile/faith/preferences and discovery/matching modules, plus persistent one-to-one messaging over REST and Socket.IO. Messaging requires an active, verified account and an existing mutual match; either member blocking the other disables conversation access. The baseline migration creates the account/profile/matching tables, followed by the messaging migration. No AI packages or AI services are used.
 
 ## Messaging
 - `GET /api/v1/conversations`
