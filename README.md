@@ -36,7 +36,21 @@ The mobile UI is being implemented in milestones. Production authentication, per
 ## Notifications
 
 Notification inbox UI with category filters, read states, and prototype settings. Push delivery and persistence are not connected. See `docs/product/notifications.md`.
-\n\n## Devotionals\n\nDaily readings, reflection prompts, prayer and session-local journaling/bookmarks. See `docs/product/devotionals.md`.\n\n## Platform scope\n\nCovenant supports Android only. iOS is not in scope.\n\n\n## Membership\n\nPrototype Free and Covenant Plus tiers, plan selection and billing history UI. Pricing is illustrative; payment is not connected. See `docs/product/subscriptions.md`.\n
+
+
+## Devotionals
+
+Daily readings, reflection prompts, prayer and session-local journaling/bookmarks. See `docs/product/devotionals.md`.
+
+## Platform scope
+
+Covenant supports Android only. iOS is not in scope.
+
+
+## Membership
+
+Prototype Free and Covenant Plus tiers, plan selection and billing history UI. Pricing is illustrative; payment is not connected. See `docs/product/subscriptions.md`.
+
 
 ## Settings and account management
 
@@ -61,3 +75,8 @@ Protected profile, Christian faith identity, partner preferences, privacy settin
 ## Discovery and matching API
 
 A protected, deterministic discovery API now filters for verified adults with completed profiles, applies reciprocal age and faith preferences, excludes blocked and previously swiped members, records LIKE/PASS actions and creates a match only after mutual likes. See `docs/api/discovery-and-matching.md`. The Prisma Swipe and Match models require a generated client and database migration before deployment.
+
+
+## Calls and safety
+
+Call history and call setup preview screens, plus the Safety Centre guidance, are implemented. Automated widget coverage has been added for these screens. Voice/video transport, runtime device permissions, reporting submission and server-enforced blocking are not connected. See `docs/product/calls-and-safety.md`.
