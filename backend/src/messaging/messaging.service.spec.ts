@@ -19,6 +19,7 @@ describe('MessagingService', () => {
     };
     prisma = {
       user: { findUnique: jest.fn().mockResolvedValue({ status: 'ACTIVE', emailVerifiedAt: new Date(), phoneVerifiedAt: null }) },
+      userSettings: { findUnique: jest.fn().mockResolvedValue({ readReceipts: true }) },
       match: { findUnique: jest.fn().mockResolvedValue({ id: matchId, memberAId: userId, memberBId: otherId, memberA: { status: 'ACTIVE' }, memberB: { status: 'ACTIVE' } }) },
       userBlock: { findFirst: jest.fn().mockResolvedValue(null) },
       conversation: { findUnique: jest.fn().mockResolvedValue({ id: conversationId, matchId, memberAId: userId, memberBId: otherId }) },
@@ -58,7 +59,7 @@ describe('MessagingService', () => {
     const result = await service.markRead(userId, conversationId);
     expect(result.updated).toBe(1);
     expect(prisma.message.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ conversationId, senderId: { not: userId }, readAt: null }),
+      where: expect.objectContaining({ conversationId, senderId: { not: userId }, seenAt: null }),
     }));
   });
 });
