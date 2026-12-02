@@ -4,6 +4,7 @@ import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { ProfilesModule } from './profiles/profiles.module';
+import { DiscoveryModule } from './discovery/discovery.module';
 
 @Module({
   imports: [
@@ -11,6 +12,7 @@ import { ProfilesModule } from './profiles/profiles.module';
     PrismaModule,
     AuthModule,
     ProfilesModule,
+    DiscoveryModule,
     HealthModule,
   ],
 })
