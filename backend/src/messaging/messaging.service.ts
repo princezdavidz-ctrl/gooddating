@@ -74,6 +74,9 @@ export class MessagingService {
 
   async getMessages(userId: string, conversationId: string, limit = 50, before?: string) {
     const conversation = await this.getAuthorizedConversation(userId, conversationId);
+    if (before && Number.isNaN(new Date(before).getTime())) {
+      throw new BadRequestException('before must be a valid ISO date-time.');
+    }
     const rows = await this.prisma.message.findMany({
       where: { conversationId: conversation.id, ...(before ? { createdAt: { lt: new Date(before) } } : {}) },
       orderBy: { createdAt: 'desc' },
@@ -89,6 +92,14 @@ export class MessagingService {
     if (!normalized) throw new BadRequestException('Message cannot be empty.');
     if (normalized.length > 2000) throw new BadRequestException('Message exceeds 2000 characters.');
     const message = await this.prisma.$transaction(async (tx) => {
+      const block = await tx.userBlock.findFirst({
+        where: { OR: [
+          { blockerId: conversation.memberAId, blockedId: conversation.memberBId },
+          { blockerId: conversation.memberBId, blockedId: conversation.memberAId },
+        ] },
+        select: { id: true },
+      });
+      if (block) throw new ForbiddenException('Messaging is unavailable because a member has blocked the other.');
       const created = await tx.message.create({
         data: { conversationId: conversation.id, senderId: userId, body: normalized },
       });
