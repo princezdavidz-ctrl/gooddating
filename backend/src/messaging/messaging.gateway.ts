@@ -49,7 +49,12 @@ export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnec
     if (!userId || !payload?.conversationId) return { event: 'error', data: { message: 'Invalid conversation request.' } };
     await this.messaging.assertConversationAccess(userId, payload.conversationId);
     await client.join(this.conversationRoom(payload.conversationId));
-    await this.messaging.markDelivered(userId, payload.conversationId);
+    const delivery = await this.messaging.markDelivered(userId, payload.conversationId);
+    if (delivery.updated > 0) {
+      this.server.to(this.conversationRoom(payload.conversationId)).emit('message:delivered', {
+        conversationId: payload.conversationId, recipientId: userId, updated: delivery.updated,
+      });
+    }
     return { event: 'conversation:joined', data: { conversationId: payload.conversationId } };
   }
 
@@ -80,9 +85,11 @@ export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnec
     const userId = client.data.userId;
     if (!userId || !payload?.conversationId) return { event: 'error', data: { message: 'Invalid read receipt request.' } };
     const result = await this.messaging.markRead(userId, payload.conversationId);
-    this.server.to(this.conversationRoom(payload.conversationId)).emit('message:read', {
-      conversationId: payload.conversationId, readerId: userId, updated: result.updated,
-    });
+    if (result.readReceiptsEnabled) {
+      this.server.to(this.conversationRoom(payload.conversationId)).emit('message:read', {
+        conversationId: payload.conversationId, readerId: userId, updated: result.updated,
+      });
+    }
     return { event: 'message:read:accepted', data: result };
   }
 
