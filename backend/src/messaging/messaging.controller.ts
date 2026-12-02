@@ -30,7 +30,7 @@ export class MessagingController {
   }
 
   @Post('conversations/:conversationId/messages')
-  send(@Req() req: any, @Param('conversationId') conversationId: string, @Body() dto: SendMessageDto) {
+  send(@Req() req: any, @Param('conversationId', new ParseUUIDPipe()) conversationId: string, @Body() dto: SendMessageDto) {
     return this.messaging.sendMessage(req.user.id, conversationId, dto.body);
   }
 
