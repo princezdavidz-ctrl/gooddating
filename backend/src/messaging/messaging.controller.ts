@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AccessTokenGuard } from '../auth/access-token.guard';
 import { MessagingService } from './messaging.service';
 import { SendMessageDto } from './dto/send-message.dto';
@@ -14,14 +14,14 @@ export class MessagingController {
   }
 
   @Post('conversations/from-match/:matchId')
-  open(@Req() req: any, @Param('matchId') matchId: string) {
+  open(@Req() req: any, @Param('matchId', new ParseUUIDPipe()) matchId: string) {
     return this.messaging.openConversation(req.user.id, matchId);
   }
 
   @Get('conversations/:conversationId/messages')
   messages(
     @Req() req: any,
-    @Param('conversationId') conversationId: string,
+    @Param('conversationId', new ParseUUIDPipe()) conversationId: string,
     @Query('limit', new ParseIntPipe({ optional: true })) limit = 50,
     @Query('before') before?: string,
   ) {
