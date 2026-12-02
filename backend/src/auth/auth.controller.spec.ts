@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { AccessTokenGuard } from './access-token.guard';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -12,7 +13,10 @@ describe('AuthController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [{ provide: AuthService, useValue: auth }],
+      providers: [
+        { provide: AuthService, useValue: auth },
+        { provide: AccessTokenGuard, useValue: { canActivate: jest.fn().mockReturnValue(true) } },
+      ],
     }).compile();
     controller = module.get(AuthController);
     jest.clearAllMocks();
