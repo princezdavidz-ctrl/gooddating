@@ -80,3 +80,8 @@ A protected, deterministic discovery API now filters for verified adults with co
 ## Calls and safety
 
 Call history and call setup preview screens, plus the Safety Centre guidance, are implemented. Automated widget coverage has been added for these screens. Voice/video transport, runtime device permissions, reporting submission and server-enforced blocking are not connected. See `docs/product/calls-and-safety.md`.
+
+
+## Persistent messaging backend
+
+The NestJS API now includes mutual-match-authorized one-to-one conversations, persistent PostgreSQL messages, paginated message history, Socket.IO message delivery, delivery acknowledgements and read receipts that respect each recipient's read-receipt privacy setting. Blocks disable access to the conversation. Apply the new Prisma migration and generate the Prisma client before running the backend. The Flutter messaging screens still need to be connected to these endpoints. See `docs/api/messaging.md`.
