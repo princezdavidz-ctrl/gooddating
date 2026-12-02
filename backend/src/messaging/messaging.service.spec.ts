@@ -13,6 +13,7 @@ describe('MessagingService', () => {
 
   beforeEach(() => {
     const tx = {
+      userBlock: { findFirst: jest.fn().mockResolvedValue(null) },
       message: { create: jest.fn().mockResolvedValue({ id: 'message-1', body: 'Hello', senderId: userId }) },
       conversation: { update: jest.fn().mockResolvedValue({}) },
     };
