@@ -4,7 +4,10 @@ import '../../discovery/presentation/discovery_screen.dart';
 import '../../matching/presentation/matches_screen.dart';
 import '../../messaging/presentation/conversations_screen.dart';
 import '../../calls/presentation/calls_screen.dart';
-import '../../safety/presentation/safety_centre_screen.dart';\nimport '../../notifications/presentation/notifications_screen.dart';\nimport '../../devotionals/presentation/devotionals_screen.dart';\nimport '../../subscriptions/presentation/subscriptions_screen.dart';
+import '../../safety/presentation/safety_centre_screen.dart';
+import '../../notifications/presentation/notifications_screen.dart';
+import '../../devotionals/presentation/devotionals_screen.dart';
+import '../../subscriptions/presentation/subscriptions_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 
 class CovenantDashboard extends StatefulWidget {
