@@ -27,3 +27,12 @@ The API listens on port 3000 by default. Health endpoint: `GET /api/v1/health`. 
 
 ## Current scope
 This milestone establishes application bootstrap, database connectivity and initial account/profile/faith/preferences/privacy/session/block data structures. Authentication, OTP delivery, access-token issuance, authorization, API modules and production migrations are later milestones. No AI packages or AI services are used.
+
+## Messaging
+- `GET /api/v1/conversations`
+- `POST /api/v1/conversations/from-match/:matchId`
+- `GET /api/v1/conversations/:conversationId/messages`
+- `POST /api/v1/conversations/:conversationId/messages`
+- `PATCH /api/v1/conversations/:conversationId/read`
+- Socket.IO namespace: `/messaging`; authenticate with `handshake.auth.token`.
+- See `../docs/api/messaging.md` for events, authorization rules and remaining production hardening.
