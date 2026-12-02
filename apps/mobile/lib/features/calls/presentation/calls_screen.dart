@@ -56,7 +56,7 @@ class _CallSetupScreenState extends State<CallSetupScreen>{
       const SizedBox(height:20),
       const _CallPrivacyNote(),
       const SizedBox(height:20),
-      FilledButton(onPressed:()=>showDialog<void>(context:context,builder:(_)=>const AlertDialog(title:Text('Calling not yet available'),content:Text('Secure voice and video calling will be added after the calling service and permissions are implemented.'),))),child:const Text('Start a call')),
+      FilledButton(onPressed:()=>showDialog<void>(context:context,builder:(_)=>const AlertDialog(title:Text('Calling not yet available'),content:Text('Secure voice and video calling will be added after the calling service and permissions are implemented.'))),child:const Text('Start a call')),
     ]),
   );
 }
