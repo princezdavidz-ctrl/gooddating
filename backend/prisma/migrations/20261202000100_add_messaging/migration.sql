@@ -15,6 +15,7 @@ CREATE TABLE "Message" (
     "body" VARCHAR(2000) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "deliveredAt" TIMESTAMP(3),
+    "seenAt" TIMESTAMP(3),
     "readAt" TIMESTAMP(3),
     CONSTRAINT "Message_pkey" PRIMARY KEY ("id")
 );
