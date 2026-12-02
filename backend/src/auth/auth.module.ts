@@ -16,6 +16,6 @@ import { AccessTokenGuard } from './access-token.guard';
   })],
   controllers: [AuthController],
   providers: [AuthService, EmailOtpService, AccessTokenGuard],
-  exports: [AccessTokenGuard],
+  exports: [AccessTokenGuard, JwtModule],
 })
 export class AuthModule {}
