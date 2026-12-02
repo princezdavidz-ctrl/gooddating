@@ -57,10 +57,13 @@ class MessagingApiClient {
     switch (method) {
       case 'GET':
         response = await _http.get(uri, headers: headers);
+        break;
       case 'POST':
         response = await _http.post(uri, headers: headers, body: jsonEncode(body));
+        break;
       case 'PATCH':
         response = await _http.patch(uri, headers: headers, body: jsonEncode(body ?? {}));
+        break;
       default:
         throw ArgumentError.value(method, 'method');
     }
