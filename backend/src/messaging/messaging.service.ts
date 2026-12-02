@@ -120,11 +120,19 @@ export class MessagingService {
 
   async markRead(userId: string, conversationId: string) {
     const conversation = await this.getAuthorizedConversation(userId, conversationId);
-    const result = await this.prisma.message.updateMany({
-      where: { conversationId: conversation.id, senderId: { not: userId }, readAt: null },
-      data: { readAt: new Date(), deliveredAt: new Date() },
+    const settings = await this.prisma.userSettings.findUnique({
+      where: { userId }, select: { readReceipts: true },
     });
-    return { updated: result.count };
+    const now = new Date();
+    const result = await this.prisma.message.updateMany({
+      where: { conversationId: conversation.id, senderId: { not: userId }, seenAt: null },
+      data: {
+        seenAt: now,
+        deliveredAt: now,
+        ...(settings?.readReceipts === false ? {} : { readAt: now }),
+      },
+    });
+    return { updated: result.count, readReceiptsEnabled: settings?.readReceipts !== false };
   }
 
   async assertConversationAccess(userId: string, conversationId: string): Promise<void> {
