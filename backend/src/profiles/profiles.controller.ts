@@ -7,7 +7,7 @@ import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 import { CreateBlockDto } from './dto/create-block.dto';
 
-@Controller('api/v1/profile/me')
+@Controller('profile/me')
 @UseGuards(AccessTokenGuard)
 export class ProfilesController {
   constructor(private readonly profiles: ProfilesService) {}
