@@ -64,6 +64,17 @@ export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnec
     return { event: 'message:accepted', data: message };
   }
 
+  @SubscribeMessage('message:delivered')
+  async markDelivered(@ConnectedSocket() client: AuthenticatedSocket, @MessageBody() payload: { conversationId?: string }) {
+    const userId = client.data.userId;
+    if (!userId || !payload?.conversationId) return { event: 'error', data: { message: 'Invalid delivery receipt request.' } };
+    const result = await this.messaging.markDelivered(userId, payload.conversationId);
+    this.server.to(this.conversationRoom(payload.conversationId)).emit('message:delivered', {
+      conversationId: payload.conversationId, recipientId: userId, updated: result.updated,
+    });
+    return { event: 'message:delivered:accepted', data: result };
+  }
+
   @SubscribeMessage('message:read')
   async markRead(@ConnectedSocket() client: AuthenticatedSocket, @MessageBody() payload: { conversationId?: string }) {
     const userId = client.data.userId;
