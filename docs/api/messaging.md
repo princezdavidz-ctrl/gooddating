@@ -16,13 +16,13 @@ Client events:
 - `conversation:join` with `{ "conversationId": "<uuid>" }`
 - `message:send` with `{ "conversationId": "<uuid>", "body": "..." }`
 - `message:delivered` with `{ "conversationId": "<uuid>" }`
-- `message:delivered`
 - `message:read` with `{ "conversationId": "<uuid>" }`
 
 Server events:
 - `conversation:joined`
 - `message:accepted`
 - `message:new`
+- `message:delivered`
 - `message:read`
 
 ## Authorization and safety
