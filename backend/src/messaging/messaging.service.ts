@@ -57,19 +57,19 @@ export class MessagingService {
       include: {
         memberA: { include: { profile: true } },
         memberB: { include: { profile: true } },
+        match: { select: { memberA: { select: { status: true } }, memberB: { select: { status: true } } } },
         messages: { orderBy: { createdAt: 'desc' }, take: 1 },
       },
     });
-    const result = [];
-    for (const row of rows) {
-      try {
-        await this.assertMatchAccess(userId, row.matchId);
-        result.push(this.presentConversation(row, userId));
-      } catch {
-        // A blocked, inactive, or invalid match is intentionally omitted.
-      }
-    }
-    return result;
+    const blocks = await this.prisma.userBlock.findMany({
+      where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+      select: { blockerId: true, blockedId: true },
+    });
+    const blockedIds = new Set(blocks.map((block) => block.blockerId === userId ? block.blockedId : block.blockerId));
+    return rows.filter((row) => {
+      const otherId = row.memberAId === userId ? row.memberBId : row.memberAId;
+      return row.match.memberA.status === 'ACTIVE' && row.match.memberB.status === 'ACTIVE' && !blockedIds.has(otherId);
+    }).map((row) => this.presentConversation(row, userId));
   }
 
   async getMessages(userId: string, conversationId: string, limit = 50, before?: string) {
