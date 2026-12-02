@@ -56,3 +56,8 @@ Email registration and login with OTP verification, bcrypt password/OTP hashing,
 ## Profiles, faith and preferences API
 
 Protected profile, Christian faith identity, partner preferences, privacy settings and blocked-member endpoints are implemented in `backend/src/profiles/`. The API derives the account from the access token and exposes profile completion status. Profile-photo upload awaits a configured private media-storage provider. See `docs/api/profiles-faith-preferences.md`.
+
+
+## Discovery and matching API
+
+A protected, deterministic discovery API now filters for verified adults with completed profiles, applies reciprocal age and faith preferences, excludes blocked and previously swiped members, records LIKE/PASS actions and creates a match only after mutual likes. See `docs/api/discovery-and-matching.md`. The Prisma Swipe and Match models require a generated client and database migration before deployment.
