@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, SwipeType } from '@prisma/client';
+import { SwipeType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SwipeAction } from './dto/swipe.dto';
 
@@ -66,7 +66,7 @@ export class DiscoveryService {
       },
       include: { profile: true, faithProfile: true, preferences: true },
       orderBy: { createdAt: 'desc' },
-      take: Math.min(limit + offset + 1, 500),
+      take: 500,
     });
     const eligible = rows.filter((candidate) => this.age(candidate.dateOfBirth) >= 18 && this.eligibleForEachOther(viewer, candidate));
     const page = eligible.slice(offset, offset + limit);
@@ -124,12 +124,17 @@ export class DiscoveryService {
 
   async listMatches(userId: string) {
     await this.context(userId);
+    const blocks = await this.prisma.userBlock.findMany({ where: { OR: [{ blockerId: userId }, { blockedId: userId }] }, select: { blockerId: true, blockedId: true } });
+    const blockedIds = new Set(blocks.map((b) => b.blockerId === userId ? b.blockedId : b.blockerId));
     const rows = await this.prisma.match.findMany({
       where: { OR: [{ memberAId: userId }, { memberBId: userId }] },
       orderBy: { createdAt: 'desc' },
       include: { memberA: { include: { profile: true, faithProfile: true } }, memberB: { include: { profile: true, faithProfile: true } } },
     });
-    return rows.map((match) => {
+    return rows.filter((match) => {
+      const other = match.memberAId === userId ? match.memberB : match.memberA;
+      return other.status === 'ACTIVE' && !blockedIds.has(other.id);
+    }).map((match) => {
       const other = match.memberAId === userId ? match.memberB : match.memberA;
       return { id: match.id, createdAt: match.createdAt, member: { id: other.id, dateOfBirth: other.dateOfBirth, age: this.age(other.dateOfBirth), profile: other.profile, faithProfile: other.faithProfile } };
     });
