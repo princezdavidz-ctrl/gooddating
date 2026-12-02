@@ -5,6 +5,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { DiscoveryModule } from './discovery/discovery.module';
+import { MessagingModule } from './messaging/messaging.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { DiscoveryModule } from './discovery/discovery.module';
     AuthModule,
     ProfilesModule,
     DiscoveryModule,
+    MessagingModule,
     HealthModule,
   ],
 })
