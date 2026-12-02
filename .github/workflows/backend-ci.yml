@@ -14,6 +14,22 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: covenant
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d covenant"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/covenant?schema=public
     defaults:
       run:
         working-directory: backend
@@ -28,6 +44,8 @@ jobs:
         run: npm install
       - name: Generate Prisma client
         run: npx prisma generate
+      - name: Apply database migrations
+        run: npm run prisma:migrate:deploy
       - name: Run backend tests
         run: npm test -- --runInBand
       - name: Build backend
