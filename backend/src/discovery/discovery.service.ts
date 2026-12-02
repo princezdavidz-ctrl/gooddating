@@ -1,0 +1,137 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, SwipeType } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { SwipeAction } from './dto/swipe.dto';
+
+@Injectable()
+export class DiscoveryService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private age(date: Date, now = new Date()) {
+    let age = now.getFullYear() - date.getFullYear();
+    const beforeBirthday = now.getMonth() < date.getMonth() ||
+      (now.getMonth() === date.getMonth() && now.getDate() < date.getDate());
+    if (beforeBirthday) age--;
+    return age;
+  }
+
+  private overlaps(a: string[], b: string[]) {
+    return a.length === 0 || b.length === 0 || a.some((value) => b.includes(value));
+  }
+
+  private async context(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { profile: true, faithProfile: true, preferences: true, settings: true },
+    });
+    if (!user || user.status !== 'ACTIVE' || (!user.emailVerifiedAt && !user.phoneVerifiedAt)) {
+      throw new NotFoundException('An active, verified account is required for discovery.');
+    }
+    if (!user.profile || !user.faithProfile) throw new BadRequestException('Complete your personal and faith profiles first.');
+    return user;
+  }
+
+  private eligibleForEachOther(viewer: any, candidate: any) {
+    const viewerAge = this.age(viewer.dateOfBirth);
+    const candidateAge = this.age(candidate.dateOfBirth);
+    const vp = viewer.preferences;
+    const cp = candidate.preferences;
+    if (candidateAge < (vp?.minimumAge ?? 18) || candidateAge > (vp?.maximumAge ?? 80)) return false;
+    if (viewerAge < (cp?.minimumAge ?? 18) || viewerAge > (cp?.maximumAge ?? 80)) return false;
+    if (vp?.denominations?.length && !vp.denominations.includes(candidate.faithProfile.denomination)) return false;
+    if (cp?.denominations?.length && !cp.denominations.includes(viewer.faithProfile.denomination)) return false;
+    if (!this.overlaps(vp?.faithValues ?? [], candidate.faithProfile.faithValues ?? [])) return false;
+    if (!this.overlaps(cp?.faithValues ?? [], viewer.faithProfile.faithValues ?? [])) return false;
+    if (vp?.relationshipIntent && cp?.relationshipIntent && vp.relationshipIntent !== cp.relationshipIntent) return false;
+    return true;
+  }
+
+  async discover(userId: string, limit = 20, offset = 0) {
+    const viewer = await this.context(userId);
+    const blocks = await this.prisma.userBlock.findMany({
+      where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+      select: { blockerId: true, blockedId: true },
+    });
+    const blockedIds = blocks.map((b) => b.blockerId === userId ? b.blockedId : b.blockerId);
+    const swiped = await this.prisma.swipe.findMany({ where: { actorId: userId }, select: { targetId: true } });
+    const excluded = [...new Set([userId, ...blockedIds, ...swiped.map((s) => s.targetId)])];
+    const rows = await this.prisma.user.findMany({
+      where: {
+        id: { notIn: excluded },
+        status: 'ACTIVE',
+        OR: [{ emailVerifiedAt: { not: null } }, { phoneVerifiedAt: { not: null } }],
+        profile: { isNot: null },
+        faithProfile: { isNot: null },
+        settings: { is: { visibility: 'VISIBLE' } },
+      },
+      include: { profile: true, faithProfile: true, preferences: true },
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(limit + offset + 1, 500),
+    });
+    const eligible = rows.filter((candidate) => this.age(candidate.dateOfBirth) >= 18 && this.eligibleForEachOther(viewer, candidate));
+    const page = eligible.slice(offset, offset + limit);
+    return {
+      items: page.map((candidate) => ({
+        id: candidate.id,
+        dateOfBirth: candidate.dateOfBirth,
+        age: this.age(candidate.dateOfBirth),
+        profile: candidate.profile,
+        faithProfile: candidate.faithProfile,
+      })),
+      pagination: { limit, offset, hasMore: eligible.length > offset + limit },
+    };
+  }
+
+  async swipe(userId: string, targetUserId: string, action: SwipeAction) {
+    if (userId === targetUserId) throw new BadRequestException('You cannot swipe on your own profile.');
+    const viewer = await this.context(userId);
+    const candidate = await this.prisma.user.findUnique({
+      where: { id: targetUserId },
+      include: { profile: true, faithProfile: true, preferences: true, settings: true },
+    });
+    if (!candidate || candidate.status !== 'ACTIVE' || (!candidate.emailVerifiedAt && !candidate.phoneVerifiedAt) ||
+      candidate.settings?.visibility !== 'VISIBLE' || !candidate.profile || !candidate.faithProfile ||
+      this.age(candidate.dateOfBirth) < 18 || !this.eligibleForEachOther(viewer, candidate)) {
+      throw new NotFoundException('This member is not available for discovery.');
+    }
+    const block = await this.prisma.userBlock.findFirst({
+      where: { OR: [{ blockerId: userId, blockedId: targetUserId }, { blockerId: targetUserId, blockedId: userId }] },
+    });
+    if (block) throw new NotFoundException('This member is not available for discovery.');
+    await this.prisma.swipe.upsert({
+      where: { actorId_targetId: { actorId: userId, targetId: targetUserId } },
+      create: { actorId: userId, targetId: targetUserId, type: action as SwipeType },
+      update: { type: action as SwipeType },
+    });
+    if (action !== SwipeAction.LIKE) return { action, matched: false };
+    const reciprocal = await this.prisma.swipe.findUnique({
+      where: { actorId_targetId: { actorId: targetUserId, targetId: userId } },
+    });
+    if (reciprocal?.type !== 'LIKE') return { action, matched: false };
+    const [memberAId, memberBId] = [userId, targetUserId].sort();
+    try {
+      const match = await this.prisma.match.upsert({
+        where: { memberAId_memberBId: { memberAId, memberBId } },
+        create: { memberAId, memberBId },
+        update: {},
+      });
+      return { action, matched: true, match };
+    } catch (error) {
+      if ((error as { code?: string }).code === 'P2002') throw new ConflictException('Match already exists.');
+      throw error;
+    }
+  }
+
+  async listMatches(userId: string) {
+    await this.context(userId);
+    const rows = await this.prisma.match.findMany({
+      where: { OR: [{ memberAId: userId }, { memberBId: userId }] },
+      orderBy: { createdAt: 'desc' },
+      include: { memberA: { include: { profile: true, faithProfile: true } }, memberB: { include: { profile: true, faithProfile: true } } },
+    });
+    return rows.map((match) => {
+      const other = match.memberAId === userId ? match.memberB : match.memberA;
+      return { id: match.id, createdAt: match.createdAt, member: { id: other.id, dateOfBirth: other.dateOfBirth, age: this.age(other.dateOfBirth), profile: other.profile, faithProfile: other.faithProfile } };
+    });
+  }
+}
