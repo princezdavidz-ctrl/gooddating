@@ -85,3 +85,8 @@ Call history and call setup preview screens, plus the Safety Centre guidance, ar
 ## Persistent messaging backend
 
 The NestJS API now includes mutual-match-authorized one-to-one conversations, persistent PostgreSQL messages, paginated message history, Socket.IO message delivery, delivery acknowledgements and read receipts that respect each recipient's read-receipt privacy setting. Blocks disable access to the conversation. Apply the new Prisma migration and generate the Prisma client before running the backend. The Flutter messaging screens still need to be connected to these endpoints. See `docs/api/messaging.md`.
+
+
+## Flutter messaging transport foundation
+
+The Android client now includes secure access-token storage, an authenticated REST client for conversations/messages/read acknowledgements, and a Socket.IO client for live messaging events. The Flutter authentication screens are still prototypes and do not yet persist a real backend-issued session, so the messaging UI is not yet connected to live data. Configure the backend HTTPS origin through `COVENANT_API_BASE_URL` when wiring the real authentication response. See `docs/mobile/messaging-transport.md`.
