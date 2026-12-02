@@ -15,6 +15,8 @@ Connect to the `/messaging` namespace using the access token in the Socket.IO ha
 Client events:
 - `conversation:join` with `{ "conversationId": "<uuid>" }`
 - `message:send` with `{ "conversationId": "<uuid>", "body": "..." }`
+- `message:delivered` with `{ "conversationId": "<uuid>" }`
+- `message:delivered`
 - `message:read` with `{ "conversationId": "<uuid>" }`
 
 Server events:
@@ -30,7 +32,8 @@ Server events:
 - A block by either member disables access to the conversation.
 - Message sender identity is derived from the access token/socket handshake.
 - Message bodies are trimmed, non-empty and limited to 2,000 characters.
-- Messages are stored in PostgreSQL; read and delivery timestamps are persisted.
+- Messages are stored in PostgreSQL; delivery and private seen timestamps are persisted.
+- The sender-visible read receipt timestamp respects the recipient's `readReceipts` privacy setting; private seen state is retained for unread tracking.
 
 ## Production requirements still outstanding
 - Configure and run the Prisma migration against the target database.
