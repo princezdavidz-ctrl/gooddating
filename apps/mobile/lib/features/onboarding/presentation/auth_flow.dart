@@ -454,9 +454,18 @@ class OtpScreen extends StatefulWidget {
 class _OtpScreenState extends State<OtpScreen> {
   final _code = TextEditingController();
   bool _loading = false;
+  bool _resending = false;
   String? _error;
+  String? _notice;
+  late String _challengeId;
   static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
   final _session = CovenantSessionStore();
+
+  @override
+  void initState() {
+    super.initState();
+    _challengeId = widget.challengeId;
+  }
 
   @override
   void dispose() {
@@ -474,7 +483,7 @@ class _OtpScreenState extends State<OtpScreen> {
       await AuthApiClient(
         baseUrl: _apiBaseUrl,
         sessionStore: _session,
-      ).verifyOtp(challengeId: widget.challengeId, code: _code.text);
+      ).verifyOtp(challengeId: _challengeId, code: _code.text);
       if (!mounted) return;
       var needsProfileSetup = widget.isNewAccount;
       if (!widget.isNewAccount) {
@@ -504,6 +513,27 @@ class _OtpScreenState extends State<OtpScreen> {
     }
   }
 
+  Future<void> _resend() async {
+    setState(() { _resending = true; _error = null; _notice = null; });
+    try {
+      final result = await AuthApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).resendOtp(_challengeId);
+      if (!mounted) return;
+      setState(() {
+        _challengeId = result['challengeId']?.toString() ?? _challengeId;
+        _notice = 'A new verification code has been sent.';
+      });
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not resend the code. Please try again.');
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => _AuthScaffold(
     title: 'Verify your account',
@@ -524,14 +554,23 @@ class _OtpScreenState extends State<OtpScreen> {
         const SizedBox(height: 12),
         Text(_error!, style: const TextStyle(color: CovenantColors.burgundy)),
       ],
+      if (_notice != null) ...[
+        const SizedBox(height: 8),
+        Text(_notice!, style: const TextStyle(color: CovenantColors.success)),
+      ],
       const SizedBox(height: 22),
       ElevatedButton(
         onPressed: _loading ? null : _verify,
         child: Text(_loading ? 'Verifying…' : 'Verify account'),
       ),
       const SizedBox(height: 8),
+      TextButton(
+        onPressed: _resending || _loading ? null : _resend,
+        child: Text(_resending ? 'Sending a new code…' : 'Resend verification code'),
+      ),
+      const SizedBox(height: 8),
       const Text(
-        'The verification code expires after the time shown in your email. Resending codes will be added with the account recovery flow.',
+        'A short cooldown applies between resend requests. Check your email inbox and spam folder.',
         textAlign: TextAlign.center,
         style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', fontSize: 12),
       ),
