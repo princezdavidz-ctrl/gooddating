@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
+import '../../../core/network/messaging_api_client.dart';
+import '../../../core/network/messaging_socket_client.dart';
+import '../../../core/storage/covenant_session_store.dart';
 import '../../discovery/presentation/discovery_screen.dart';
 
 enum CovenantMessageStatus { sending, sent, delivered, read }
@@ -16,8 +19,10 @@ class CovenantMessage {
 
 @immutable
 class CovenantConversation {
-  const CovenantConversation({required this.id, required this.member, required this.updatedAt, this.lastMessage = '', this.unreadCount = 0, this.messages = const []});
+  const CovenantConversation({required this.id, required this.member, required this.updatedAt, this.lastMessage = '', this.unreadCount = 0, this.messages = const [], this.matchId, this.remote = false});
   final String id;
+  final String? matchId;
+  final bool remote;
   final CovenantMemberProfile member;
   final DateTime updatedAt;
   final String lastMessage;
@@ -25,12 +30,82 @@ class CovenantConversation {
   final List<CovenantMessage> messages;
 }
 
-class ConversationsScreen extends StatelessWidget {
+class ConversationsScreen extends StatefulWidget {
   const ConversationsScreen({super.key, this.conversations = const []});
   final List<CovenantConversation> conversations;
 
   @override
+  State<ConversationsScreen> createState() => _ConversationsScreenState();
+}
+
+class _ConversationsScreenState extends State<ConversationsScreen> {
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _session = CovenantSessionStore();
+  List<CovenantConversation> _remoteConversations = [];
+  bool _loading = false;
+  String? _error;
+
+  bool get _remoteMode => widget.conversations.isEmpty && _apiBaseUrl.isNotEmpty;
+  List<CovenantConversation> get _conversations =>
+      widget.conversations.isNotEmpty ? widget.conversations : _remoteConversations;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_remoteMode) _loadConversations();
+  }
+
+  CovenantConversation _fromJson(Map<String, dynamic> row) {
+    final member = row['member'] as Map<String, dynamic>? ?? {};
+    final fullName = member['fullName']?.toString().trim() ?? 'Covenant member';
+    final latest = row['latestMessage'] as Map<String, dynamic>?;
+    return CovenantConversation(
+      id: row['id']?.toString() ?? '',
+      matchId: row['matchId']?.toString(),
+      remote: true,
+      updatedAt: DateTime.tryParse(row['updatedAt']?.toString() ?? '') ?? DateTime.now(),
+      lastMessage: latest?['body']?.toString() ?? '',
+      member: CovenantMemberProfile(
+        id: member['id']?.toString() ?? '',
+        firstName: fullName.split(RegExp(r'\s+')).first,
+        age: 18,
+        city: member['city']?.toString() ?? '',
+        denomination: 'Christian',
+        bio: '',
+        faithValues: const [],
+      ),
+    );
+  }
+
+  Future<void> _loadConversations() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final rows = await MessagingApiClient(baseUrl: _apiBaseUrl, sessionStore: _session).getConversations();
+      if (!mounted) return;
+      setState(() => _remoteConversations = rows.map(_fromJson).toList());
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not load conversations. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(_error!, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          ElevatedButton(onPressed: _loadConversations, child: const Text('Retry')),
+        ]),
+      ));
+    }
+    final conversations = _conversations;
     if (conversations.isEmpty) {
       return ListView(padding: const EdgeInsets.all(24), children: const [
         SizedBox(height: 24),
@@ -46,21 +121,16 @@ class ConversationsScreen extends StatelessWidget {
       padding: const EdgeInsets.all(12), itemCount: conversations.length,
       separatorBuilder: (_, __) => const Divider(indent: 76, color: CovenantColors.border),
       itemBuilder: (context, index) {
-        final c = conversations[index];
+        final conversation = conversations[index];
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           leading: CircleAvatar(radius: 27, backgroundColor: CovenantColors.blush,
-            backgroundImage: c.member.photoUrl == null ? null : NetworkImage(c.member.photoUrl!),
-            child: c.member.photoUrl == null ? const Icon(Icons.person, color: CovenantColors.burgundy) : null),
-          title: Text(c.member.firstName, style: const TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: Text(c.lastMessage.isEmpty ? 'Say hello' : c.lastMessage, maxLines: 1, overflow: TextOverflow.ellipsis),
-          trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(_timeLabel(c.updatedAt), style: const TextStyle(fontSize: 10, color: CovenantColors.muted)),
-            if (c.unreadCount > 0) Container(margin: const EdgeInsets.only(top: 5), padding: const EdgeInsets.all(5),
-              decoration: const BoxDecoration(color: CovenantColors.burgundy, shape: BoxShape.circle),
-              child: Text('${c.unreadCount}', style: const TextStyle(color: Colors.white, fontSize: 10))),
-          ]),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conversation: c))),
+            backgroundImage: conversation.member.photoUrl == null ? null : NetworkImage(conversation.member.photoUrl!),
+            child: conversation.member.photoUrl == null ? const Icon(Icons.person, color: CovenantColors.burgundy) : null),
+          title: Text(conversation.member.firstName, style: const TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: Text(conversation.lastMessage.isEmpty ? 'Say hello' : conversation.lastMessage, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: Text(_timeLabel(conversation.updatedAt), style: const TextStyle(fontSize: 10, color: CovenantColors.muted)),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conversation: conversation))),
         );
       },
     );
