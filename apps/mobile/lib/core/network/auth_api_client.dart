@@ -123,6 +123,12 @@ class AuthApiClient {
       await _sessionStore.saveSession(accessToken: nextAccess, refreshToken: nextRefresh);
       response = await current(nextAccess);
       if (response.statusCode == 200) return true;
+    } on CovenantApiException catch (error) {
+      if (error.statusCode != null && error.statusCode! >= 400 && error.statusCode! < 500) {
+        await _sessionStore.clear();
+        return false;
+      }
+      return accessToken.isNotEmpty;
     } catch (_) {
       // Preserve the stored session on transient network failures so the app can open offline.
       return accessToken.isNotEmpty;
