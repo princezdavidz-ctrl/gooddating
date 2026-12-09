@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../core/network/auth_api_client.dart';
+import '../../../core/network/messaging_api_client.dart';
+import '../../../core/storage/covenant_session_store.dart';
+import '../../dashboard/presentation/covenant_dashboard.dart';
 import '../../../app/app_theme.dart';
 import 'profile_setup.dart';
 
@@ -198,19 +202,83 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _finish() => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen()));
 }
 
-class SignInScreen extends StatelessWidget {
+class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
+
+  @override
+  State<SignInScreen> createState() => _SignInScreenState();
+}
+
+class _SignInScreenState extends State<SignInScreen> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _loading = false;
+  String? _error;
+
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _session = CovenantSessionStore();
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _signIn() async {
+    if (_email.text.trim().isEmpty || _password.text.isEmpty) {
+      setState(() => _error = 'Enter your email and password.');
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      final result = await AuthApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).login(email: _email.text, password: _password.text);
+      if (!mounted) return;
+      Navigator.push(context, MaterialPageRoute(
+        builder: (_) => OtpScreen(
+          challengeId: result['challengeId'].toString(),
+          destination: result['destination']?.toString() ?? _email.text.trim(),
+        ),
+      ));
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Unable to sign in. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => _AuthScaffold(
     title: 'Welcome back',
     subtitle: 'Sign in to continue your journey.',
     children: [
-      const _Field(label: 'Email address', icon: Icons.mail_outline, keyboardType: TextInputType.emailAddress),
+      TextField(
+        controller: _email,
+        keyboardType: TextInputType.emailAddress,
+        autofillHints: const [AutofillHints.email],
+        decoration: const InputDecoration(labelText: 'Email address', prefixIcon: Icon(Icons.mail_outline)),
+      ),
       const SizedBox(height: 14),
-      const _Field(label: 'Password', icon: Icons.lock_outline, obscure: true),
-      Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () {}, child: const Text('Forgot password?'))),
-      ElevatedButton(onPressed: () {}, child: const Text('Sign in')),
+      TextField(
+        controller: _password,
+        obscureText: true,
+        autofillHints: const [AutofillHints.password],
+        decoration: const InputDecoration(labelText: 'Password', prefixIcon: Icon(Icons.lock_outline)),
+      ),
+      if (_error != null) ...[
+        const SizedBox(height: 12),
+        Text(_error!, style: const TextStyle(color: CovenantColors.burgundy)),
+      ],
+      const SizedBox(height: 16),
+      ElevatedButton(
+        onPressed: _loading ? null : _signIn,
+        child: Text(_loading ? 'Signing in…' : 'Sign in'),
+      ),
       const SizedBox(height: 18),
       Center(child: TextButton(
         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
@@ -228,22 +296,121 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
+  DateTime? _dateOfBirth;
   bool accepted = false;
+  bool _loading = false;
+  String? _error;
+
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _session = CovenantSessionStore();
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    _confirmPassword.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDateOfBirth() async {
+    final now = DateTime.now();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: DateTime(now.year - 25, now.month, now.day),
+      firstDate: DateTime(1900),
+      lastDate: now,
+      helpText: 'Select your date of birth',
+    );
+    if (selected != null) setState(() => _dateOfBirth = selected);
+  }
+
+  int? _age(DateTime dob) {
+    final now = DateTime.now();
+    var value = now.year - dob.year;
+    if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) value--;
+    return value;
+  }
+
+  Future<void> _register() async {
+    final email = _email.text.trim();
+    if (!email.contains('@') || _password.text.length < 10) {
+      setState(() => _error = 'Enter a valid email and a password of at least 10 characters.');
+      return;
+    }
+    if (_password.text != _confirmPassword.text) {
+      setState(() => _error = 'Your passwords do not match.');
+      return;
+    }
+    if (_dateOfBirth == null || _age(_dateOfBirth!)! < 18) {
+      setState(() => _error = 'Select a date of birth confirming you are at least 18.');
+      return;
+    }
+    if (!accepted) {
+      setState(() => _error = 'Please accept the Terms of Service and Privacy Policy.');
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      final result = await AuthApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).register(
+        email: email,
+        password: _password.text,
+        dateOfBirth: _dateOfBirth!,
+      );
+      if (!mounted) return;
+      Navigator.push(context, MaterialPageRoute(
+        builder: (_) => OtpScreen(
+          challengeId: result['challengeId'].toString(),
+          destination: result['destination']?.toString() ?? email,
+          isNewAccount: true,
+        ),
+      ));
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Unable to create your account. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => _AuthScaffold(
     title: 'Create account',
     subtitle: 'Start building a relationship with purpose.',
     children: [
-      const _Field(label: 'Full name', icon: Icons.person_outline),
+      TextField(
+        controller: _email,
+        keyboardType: TextInputType.emailAddress,
+        autofillHints: const [AutofillHints.email],
+        decoration: const InputDecoration(labelText: 'Email address', prefixIcon: Icon(Icons.mail_outline)),
+      ),
       const SizedBox(height: 12),
-      const _Field(label: 'Email address', icon: Icons.mail_outline, keyboardType: TextInputType.emailAddress),
+      OutlinedButton.icon(
+        onPressed: _pickDateOfBirth,
+        icon: const Icon(Icons.calendar_month),
+        label: Text(_dateOfBirth == null
+            ? 'Date of birth (18+ only)'
+            : '${_dateOfBirth!.day}/${_dateOfBirth!.month}/${_dateOfBirth!.year}'),
+      ),
       const SizedBox(height: 12),
-      const _Field(label: 'Phone number', icon: Icons.phone_outlined, keyboardType: TextInputType.phone),
+      TextField(
+        controller: _password,
+        obscureText: true,
+        autofillHints: const [AutofillHints.newPassword],
+        decoration: const InputDecoration(labelText: 'Password (at least 10 characters)', prefixIcon: Icon(Icons.lock_outline)),
+      ),
       const SizedBox(height: 12),
-      const _Field(label: 'Password', icon: Icons.lock_outline, obscure: true),
-      const SizedBox(height: 12),
-      const _Field(label: 'Confirm password', icon: Icons.lock_outline, obscure: true),
+      TextField(
+        controller: _confirmPassword,
+        obscureText: true,
+        decoration: const InputDecoration(labelText: 'Confirm password', prefixIcon: Icon(Icons.lock_outline)),
+      ),
       const SizedBox(height: 8),
       CheckboxListTile(
         contentPadding: EdgeInsets.zero,
@@ -254,31 +421,113 @@ class _RegisterScreenState extends State<RegisterScreen> {
             style: TextStyle(fontFamily: 'Arial', fontSize: 12)),
         controlAffinity: ListTileControlAffinity.leading,
       ),
+      if (_error != null) ...[
+        const SizedBox(height: 8),
+        Text(_error!, style: const TextStyle(color: CovenantColors.burgundy)),
+      ],
       const SizedBox(height: 12),
       ElevatedButton(
-        onPressed: accepted
-            ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OtpScreen()))
-            : null,
-        child: const Text('Create account'),
+        onPressed: _loading ? null : _register,
+        child: Text(_loading ? 'Creating account…' : 'Create account'),
       ),
     ],
   );
 }
 
-class OtpScreen extends StatelessWidget {
-  const OtpScreen({super.key});
+class OtpScreen extends StatefulWidget {
+  const OtpScreen({
+    super.key,
+    required this.challengeId,
+    required this.destination,
+    this.isNewAccount = false,
+  });
+
+  final String challengeId;
+  final String destination;
+  final bool isNewAccount;
+
+  @override
+  State<OtpScreen> createState() => _OtpScreenState();
+}
+
+class _OtpScreenState extends State<OtpScreen> {
+  final _code = TextEditingController();
+  bool _loading = false;
+  String? _error;
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _session = CovenantSessionStore();
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _verify() async {
+    if (!RegExp(r'^\d{6}$').hasMatch(_code.text.trim())) {
+      setState(() => _error = 'Enter the six-digit verification code.');
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      await AuthApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).verifyOtp(challengeId: widget.challengeId, code: _code.text);
+      if (!mounted) return;
+      if (widget.isNewAccount) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const ProfileSetupFlow()),
+          (route) => route.isFirst,
+        );
+      } else {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const CovenantDashboard()),
+          (route) => false,
+        );
+      }
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Verification failed. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => _AuthScaffold(
     title: 'Verify your account',
-    subtitle: 'Enter the 6-digit verification code sent to your email or phone.',
+    subtitle: 'Enter the 6-digit code sent to ${widget.destination}.',
     children: [
-      const SizedBox(height: 20),
-      const _Field(label: '6-digit verification code', icon: Icons.verified_user_outlined,
-          keyboardType: TextInputType.number),
+      TextField(
+        controller: _code,
+        keyboardType: TextInputType.number,
+        maxLength: 6,
+        autofillHints: const [AutofillHints.oneTimeCode],
+        decoration: const InputDecoration(
+          labelText: '6-digit verification code',
+          prefixIcon: Icon(Icons.verified_user_outlined),
+          counterText: '',
+        ),
+      ),
+      if (_error != null) ...[
+        const SizedBox(height: 12),
+        Text(_error!, style: const TextStyle(color: CovenantColors.burgundy)),
+      ],
       const SizedBox(height: 22),
-      ElevatedButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileSetupFlow())), child: const Text('Verify account')),
-      Center(child: TextButton(onPressed: () {}, child: const Text('Resend code'))),
+      ElevatedButton(
+        onPressed: _loading ? null : _verify,
+        child: Text(_loading ? 'Verifying…' : 'Verify account'),
+      ),
+      const SizedBox(height: 8),
+      const Text(
+        'The verification code expires after the time shown in your email. Resending codes will be added with the account recovery flow.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', fontSize: 12),
+      ),
     ],
   );
 }
