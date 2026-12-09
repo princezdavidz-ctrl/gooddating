@@ -1,5 +1,8 @@
 name: Covenant Android Flutter CI
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [main]
@@ -25,6 +28,21 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Generate Android platform scaffolding when absent
+        run: |
+          if [ ! -f android/app/build.gradle.kts ]; then
+            flutter create --platforms=android --org com.covenant --project-name covenant .
+          fi
+      - name: Commit generated Android platform scaffolding
+        if: github.event_name == 'push'
+        run: |
+          if [ -n "$(git status --porcelain -- android)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add android
+            git commit -m "Generate Android native platform scaffolding"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - name: Resolve packages
         run: flutter pub get
       - name: Analyze
