@@ -1,5 +1,5 @@
 import {
-  ConflictException, ForbiddenException, Injectable, UnauthorizedException,
+  BadRequestException, ConflictException, ForbiddenException, Injectable, UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -53,6 +53,9 @@ export class AuthService {
   }
 
   async register(dto: RegisterDto) {
+    if (dto.termsAccepted !== true || dto.privacyAccepted !== true) {
+      throw new BadRequestException('You must accept the Terms of Service and Privacy Policy.');
+    }
     const email = dto.email.trim().toLowerCase();
     const dob = new Date(dto.dateOfBirth);
     if (!this.isAdult(dob)) throw new ForbiddenException('Covenant is available to adults aged 18 and above.');
@@ -60,7 +63,16 @@ export class AuthService {
     if (existing) throw new ConflictException('An account already exists for this email.');
     const passwordHash = await bcrypt.hash(dto.password, 12);
     const user = await this.prisma.user.create({
-      data: { email, passwordHash, dateOfBirth: dob, status: AccountStatus.PENDING },
+      data: {
+        email,
+        passwordHash,
+        dateOfBirth: dob,
+        status: AccountStatus.PENDING,
+        termsAcceptedAt: new Date(),
+        privacyAcceptedAt: new Date(),
+        termsVersion: this.config.get<string>('TERMS_VERSION', 'v1'),
+        privacyVersion: this.config.get<string>('PRIVACY_VERSION', 'v1'),
+      },
     });
     try {
       const verification = await this.issueOtp(user.id, email);
