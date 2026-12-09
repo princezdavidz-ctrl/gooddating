@@ -1,11 +1,15 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { SwipeType } from '@prisma/client';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { NotificationType, SwipeType } from '@prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SwipeAction } from './dto/swipe.dto';
 
 @Injectable()
 export class DiscoveryService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly notifications?: NotificationsService,
+  ) {}
 
   private age(date: Date, now = new Date()) {
     let age = now.getFullYear() - date.getFullYear();
@@ -131,6 +135,22 @@ export class DiscoveryService {
         create: { memberAId, memberBId },
         update: {},
       });
+      await Promise.all([
+        this.notifications?.createForUser(
+          userId,
+          NotificationType.MATCH,
+          'You have a new match',
+          'You and ' + (candidate.profile.fullName ?? 'another member') + ' liked each other.',
+          { matchId: match.id },
+        ),
+        this.notifications?.createForUser(
+          targetUserId,
+          NotificationType.MATCH,
+          'You have a new match',
+          'You and ' + (viewer.profile.fullName ?? 'another member') + ' liked each other.',
+          { matchId: match.id },
+        ),
+      ]);
       return { action, matched: true, match };
     } catch (error) {
       if ((error as { code?: string }).code === 'P2002') throw new ConflictException('Match already exists.');
