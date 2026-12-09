@@ -157,7 +157,7 @@ export class DiscoveryService {
           targetUserId,
           NotificationType.MATCH,
           'You have a new match',
-          'You and ' + (viewer.profile.fullName ?? 'another member') + ' liked each other.',
+          'You and ' + (viewer.profile?.fullName ?? 'another member') + ' liked each other.',
           { matchId: match.id },
         ),
       ]);
