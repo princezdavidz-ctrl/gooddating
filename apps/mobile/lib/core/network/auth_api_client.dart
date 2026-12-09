@@ -57,6 +57,8 @@ class AuthApiClient {
       'email': email.trim().toLowerCase(),
       'password': password,
       'dateOfBirth': dateOfBirth.toIso8601String(),
+      'termsAccepted': true,
+      'privacyAccepted': true,
     });
   }
 
