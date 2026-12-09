@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
+import '../../../core/network/messaging_api_client.dart';
+import '../../../core/network/profile_api_client.dart';
+import '../../../core/storage/covenant_session_store.dart';
 
 enum CovenantNotificationType { match, message, like, system }
 
@@ -220,6 +223,8 @@ class _NotificationSettings extends StatefulWidget {
 }
 
 class _NotificationSettingsState extends State<_NotificationSettings> {
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _session = CovenantSessionStore();
   late bool _matches;
   late bool _messages;
   late bool _likes;
@@ -232,9 +237,53 @@ class _NotificationSettingsState extends State<_NotificationSettings> {
     _messages = widget.messages;
     _likes = widget.likes;
     _system = widget.system;
+    if (_apiBaseUrl.isNotEmpty) _loadSettings();
   }
 
-  void _publish() => widget.onChanged(_matches, _messages, _likes, _system);
+  Future<void> _loadSettings() async {
+    try {
+      final settings = await ProfileApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).getSettings();
+      if (!mounted) return;
+      setState(() {
+        _matches = settings['matchesNotifications'] != false;
+        _messages = settings['messagesNotifications'] != false;
+        _likes = settings['likesNotifications'] != false;
+      });
+      _publishParent();
+    } on CovenantApiException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not load notification preferences.')),
+      );
+    }
+  }
+
+  void _publishParent() => widget.onChanged(_matches, _messages, _likes, _system);
+
+  Future<void> _publish() async {
+    _publishParent();
+    if (_apiBaseUrl.isEmpty) return;
+    try {
+      await ProfileApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).updateNotificationSettings(
+        likesNotifications: _likes,
+        matchesNotifications: _matches,
+        messagesNotifications: _messages,
+      );
+    } on CovenantApiException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save notification preferences.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -280,7 +329,7 @@ class _NotificationSettingsState extends State<_NotificationSettings> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'These preferences are saved only for this prototype session. Push delivery and quiet hours are not configured yet.',
+              'Notification categories sync with your account when connected. Push delivery, system notices and quiet hours are not configured yet.',
               style: TextStyle(color: CovenantColors.muted),
             ),
           ],
