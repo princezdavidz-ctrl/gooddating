@@ -31,7 +31,7 @@ Christian dating and marriage platform for adults across Christian denominations
 
 ### Backend
 - NestJS API with PostgreSQL and Prisma.
-- Email registration/login with OTP verification, JWT access tokens, refresh-token rotation and protected account identity.
+- Email registration/login with OTP verification and resend, purpose-bound password reset, JWT access tokens, refresh-token rotation and protected account identity.
 - Profile, faith, preference, settings and block endpoints.
 - Verified-adult discovery, reciprocal preference filtering, persistent swipes and mutual-match creation.
 - Match-authorized persistent conversations, paginated messages, Socket.IO events, delivery receipts and privacy-aware read receipts.
