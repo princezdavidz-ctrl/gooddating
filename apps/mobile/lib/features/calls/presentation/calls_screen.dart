@@ -34,8 +34,7 @@ class CallsScreen extends StatelessWidget {
         return ListTile(leading: CircleAvatar(backgroundColor:CovenantColors.blush, child:Icon(icon,color:CovenantColors.burgundy)),
           title:Text(r.memberName), subtitle:Text('${r.status.name} • ${_callTime(r.date)}'),
           trailing: r.duration==null?null:Text('${r.duration!.inMinutes} min'));
-      });
-  }
+      }));
 }
 
 class CallSetupScreen extends StatefulWidget {
