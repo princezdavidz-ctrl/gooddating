@@ -6,9 +6,9 @@ void main() {
   testWidgets('registration requires adult date of birth and terms acceptance', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: RegisterScreen()));
 
-    expect(find.text('Create account'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Create account'), findsOneWidget);
     expect(find.text('Date of birth (18+ only)'), findsOneWidget);
-    await tester.tap(find.text('Create account'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Create account'));
     await tester.pump();
 
     expect(find.text('Select a date of birth confirming you are at least 18.'), findsOneWidget);
