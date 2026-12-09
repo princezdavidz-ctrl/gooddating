@@ -95,14 +95,16 @@ class AuthApiClient {
     final refreshToken = await _sessionStore.readRefreshToken();
     if (accessToken == null || accessToken.isEmpty) return false;
 
-    Future<http.Response> current(String token) => _http.get(
-      Uri.parse(baseUrl).replace(
-        path: '${Uri.parse(baseUrl).path.replaceFirst(RegExp(r'/
-}
-), '')}/api/v1/auth/me',
-      ),
-      headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
-    );
+    Future<http.Response> current(String token) {
+      final base = Uri.parse(baseUrl);
+      final basePath = base.path.endsWith('/')
+          ? base.path.substring(0, base.path.length - 1)
+          : base.path;
+      return _http.get(
+        base.replace(path: '$basePath/api/v1/auth/me'),
+        headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
+      );
+    }
 
     try {
       var response = await current(accessToken);
