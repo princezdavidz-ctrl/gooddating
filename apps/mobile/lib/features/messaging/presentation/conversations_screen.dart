@@ -419,7 +419,7 @@ class _ChatScreenState extends State<ChatScreen> {
         details: reportDetails,
       );
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Report submitted. Our safety team will review it.')),
+        const SnackBar(content: Text('Report submitted and recorded. Thank you for helping keep Covenant safe.')),
       );
     } on CovenantApiException catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
