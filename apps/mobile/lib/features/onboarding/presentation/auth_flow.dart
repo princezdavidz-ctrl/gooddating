@@ -532,24 +532,6 @@ class _OtpScreenState extends State<OtpScreen> {
   );
 }
 
-class _Field extends StatelessWidget {
-  const _Field({required this.label, required this.icon, this.obscure = false, this.keyboardType});
-  final String label;
-  final IconData icon;
-  final bool obscure;
-  final TextInputType? keyboardType;
-
-  @override
-  Widget build(BuildContext context) => TextField(
-    obscureText: obscure,
-    keyboardType: keyboardType,
-    decoration: InputDecoration(
-      prefixIcon: Icon(icon, color: CovenantColors.burgundy),
-      hintText: label,
-    ),
-  );
-}
-
 class _FlowScaffold extends StatelessWidget {
   const _FlowScaffold({required this.child});
   final Widget child;
