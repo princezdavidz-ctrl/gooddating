@@ -123,8 +123,18 @@ export class AuthService {
     let challengeId = randomUUID();
     if (user && user.status === AccountStatus.ACTIVE && user.emailVerifiedAt) {
       try {
-        const challenge = await this.issueOtp(user.id, email, OtpPurpose.PASSWORD_RESET);
-        challengeId = challenge.challengeId;
+        const cooldownMs = Number(this.config.get<string>('OTP_RESEND_COOLDOWN_SECONDS', '60')) * 1000;
+        const recent = await this.prisma.otpChallenge.findFirst({
+          where: { userId: user.id, purpose: OtpPurpose.PASSWORD_RESET, consumedAt: null },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, createdAt: true },
+        });
+        if (recent && Date.now() - recent.createdAt.getTime() < cooldownMs) {
+          challengeId = recent.id;
+        } else {
+          const challenge = await this.issueOtp(user.id, email, OtpPurpose.PASSWORD_RESET);
+          challengeId = challenge.challengeId;
+        }
       } catch {
         // Keep the response generic so account existence is not disclosed.
       }
