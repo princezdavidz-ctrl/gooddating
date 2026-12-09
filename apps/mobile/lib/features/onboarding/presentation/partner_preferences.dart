@@ -262,28 +262,3 @@ class _PartnerPreferencesFlowState extends State<PartnerPreferencesFlow> {
     )).toList());
   }
 }
-
-class PreferencesCompleteScreen extends StatelessWidget {
-  const PreferencesCompleteScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const Icon(Icons.favorite, size: 82, color: CovenantColors.gold),
-        const SizedBox(height: 22),
-        Text('Your intentions are taking shape', style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
-        const SizedBox(height: 12),
-        const Text('Your partner preference selections are ready for the next step. We will connect them to your account and matching rules when the backend is implemented.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', height: 1.5)),
-        const SizedBox(height: 28),
-        ElevatedButton(
-          onPressed: () => Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const CovenantDashboard()), (route) => false),
-          child: const Text('Enter Covenant'),
-        ),
-      ]),
-    )),
-  );
-}
