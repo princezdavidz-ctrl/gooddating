@@ -100,7 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.block_outlined, color: CovenantColors.burgundy),
             title: const Text('Blocked members'),
-            subtitle: Text('${_blockedUsers.length} blocked'),
+            subtitle: const Text('Review and unblock members'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _showBlockedMembers,
           ),
