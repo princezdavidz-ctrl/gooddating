@@ -556,7 +556,7 @@ class _OtpScreenState extends State<OtpScreen> {
       ],
       if (_notice != null) ...[
         const SizedBox(height: 8),
-        Text(_notice!, style: const TextStyle(color: CovenantColors.success)),
+        Text(_notice!, style: const TextStyle(color: CovenantColors.gold)),
       ],
       const SizedBox(height: 22),
       ElevatedButton(
