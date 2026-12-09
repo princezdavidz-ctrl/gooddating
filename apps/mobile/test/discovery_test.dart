@@ -14,27 +14,35 @@ const sample = CovenantMemberProfile(
 
 void main() {
   testWidgets('discovery shows empty state when there are no eligible profiles', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: DiscoveryScreen()));
     expect(find.text('No profiles available yet'), findsOneWidget);
     expect(find.text('Filters'), findsOneWidget);
   });
 
   testWidgets('discovery displays supplied member profile and opens details', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: DiscoveryScreen(profiles: [sample])));
     expect(find.text('Grace, 29'), findsOneWidget);
     expect(find.text('Nairobi • Anglican'), findsOneWidget);
-    await tester.ensureVisible(find.text('View full profile'));
     await tester.tap(find.text('View full profile'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Faith and community'), 250);
     expect(find.text('Faith and community'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Like this profile'), 250);
     expect(find.text('Like this profile'), findsOneWidget);
   });
 
   testWidgets('like removes profile from current discovery list', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: DiscoveryScreen(profiles: [sample])));
-    await tester.ensureVisible(find.text('Like').first);
     await tester.tap(find.text('Like').first);
     await tester.pumpAndSettle();
     expect(find.text('Grace, 29'), findsNothing);
@@ -42,8 +50,11 @@ void main() {
   });
 
   testWidgets('pass removes profile from current discovery list', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: DiscoveryScreen(profiles: [sample])));
-    await tester.ensureVisible(find.text('Pass').first);
     await tester.tap(find.text('Pass').first);
     await tester.pumpAndSettle();
     expect(find.text('Grace, 29'), findsNothing);
