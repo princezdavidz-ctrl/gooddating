@@ -31,3 +31,5 @@ jobs:
         run: flutter analyze --no-fatal-infos
       - name: Run widget and unit tests
         run: flutter test
+      - name: Build Android debug APK
+        run: flutter build apk --debug
