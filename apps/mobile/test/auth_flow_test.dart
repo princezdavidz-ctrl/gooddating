@@ -4,6 +4,10 @@ import 'package:covenant/features/onboarding/presentation/auth_flow.dart';
 
 void main() {
   testWidgets('registration requires adult date of birth and terms acceptance', (tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: RegisterScreen()));
 
     expect(find.widgetWithText(ElevatedButton, 'Create account'), findsOneWidget);
@@ -18,6 +22,10 @@ void main() {
   });
 
   testWidgets('sign-in form exposes email and password inputs', (tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: SignInScreen()));
 
     expect(find.text('Email address'), findsOneWidget);
