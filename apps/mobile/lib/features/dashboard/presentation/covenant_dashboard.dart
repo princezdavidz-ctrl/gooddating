@@ -175,50 +175,6 @@ class _ActivityCard extends StatelessWidget {
   );
 }
 
-class _DiscoverPage extends StatelessWidget {
-  const _DiscoverPage();
-
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
-    Text('Discover with intention', style: Theme.of(context).textTheme.headlineMedium),
-    const SizedBox(height: 8),
-    const Text('Explore Christian singles who are also seeking meaningful relationships.',
-      style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', height: 1.4)),
-    const SizedBox(height: 20),
-    Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: CovenantColors.blush, borderRadius: BorderRadius.circular(18)),
-      child: const Row(children: [
-        Icon(Icons.tune_rounded, color: CovenantColors.burgundy),
-        SizedBox(width: 12),
-        Expanded(child: Text('Your age, location, denomination and faith preferences will guide discovery.',
-          style: TextStyle(color: CovenantColors.ink, fontFamily: 'Arial', fontSize: 13))),
-      ]),
-    ),
-    const SizedBox(height: 24),
-    const _EmptyState(icon: Icons.search_rounded, title: 'No profiles to show yet',
-      message: 'Profiles will appear when the discovery service is connected and verified members are available.'),
-  ]);
-}
-
-class _MatchesPage extends StatelessWidget {
-  const _MatchesPage();
-  @override
-  Widget build(BuildContext context) => const _PageScaffold(
-    icon: Icons.favorite_border, title: 'Your matches',
-    message: 'When you and another member like each other, your mutual match will appear here.',
-  );
-}
-
-class _MessagesPage extends StatelessWidget {
-  const _MessagesPage();
-  @override
-  Widget build(BuildContext context) => const _PageScaffold(
-    icon: Icons.chat_bubble_outline, title: 'Conversations',
-    message: 'Your conversations will appear here after you make a mutual match.',
-  );
-}
-
 class _ProfilePage extends StatelessWidget {
   const _ProfilePage();
   @override
@@ -329,19 +285,3 @@ class _EmptyState extends StatelessWidget {
   );
 }
 
-void _openInfo(BuildContext context, String title, String message, {bool closeDrawer = false}) {
-  if (closeDrawer) Navigator.pop(context);
-  Navigator.push(context, MaterialPageRoute(builder: (_) => _InfoScreen(title: title, message: message)));
-}
-
-class _InfoScreen extends StatelessWidget {
-  const _InfoScreen({required this.title, required this.message});
-  final String title;
-  final String message;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: Center(child: Padding(padding: const EdgeInsets.all(28), child: Text(message,
-      textAlign: TextAlign.center, style: const TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', height: 1.5)))),
-  );
-}
