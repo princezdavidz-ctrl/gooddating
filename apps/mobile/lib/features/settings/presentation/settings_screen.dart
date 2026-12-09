@@ -19,8 +19,65 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _allowReadReceipts = true;
   bool _darkMode = false;
   bool _discoverable = true;
+  bool _likesNotifications = true;
+  bool _matchesNotifications = true;
+  bool _messagesNotifications = true;
   static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
   final _session = CovenantSessionStore();
+
+  @override
+  void initState() {
+    super.initState();
+    if (_apiBaseUrl.isNotEmpty) _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    try {
+      final settings = await ProfileApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).getSettings();
+      if (!mounted) return;
+      final visibility = settings['visibility']?.toString() ?? 'VISIBLE';
+      setState(() {
+        _visible = visibility != 'HIDDEN';
+        _discoverable = visibility == 'VISIBLE';
+        _showOnline = settings['showOnlineStatus'] == true;
+        _allowReadReceipts = settings['readReceipts'] != false;
+        _likesNotifications = settings['likesNotifications'] != false;
+        _matchesNotifications = settings['matchesNotifications'] != false;
+        _messagesNotifications = settings['messagesNotifications'] != false;
+      });
+    } on CovenantApiException catch (error) {
+      if (mounted) _message(error.message);
+    } catch (_) {
+      if (mounted) _message('Could not load your account settings.');
+    }
+  }
+
+  Future<void> _saveSettings() async {
+    if (_apiBaseUrl.isEmpty) return;
+    final visibility = !_visible
+        ? 'HIDDEN'
+        : (_discoverable ? 'VISIBLE' : 'PAUSED');
+    try {
+      await ProfileApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).updateSettings(
+        visibility: visibility,
+        showOnlineStatus: _showOnline,
+        readReceipts: _allowReadReceipts,
+        likesNotifications: _likesNotifications,
+        matchesNotifications: _matchesNotifications,
+        messagesNotifications: _messagesNotifications,
+      );
+    } on CovenantApiException catch (error) {
+      if (mounted) _message(error.message);
+    } catch (_) {
+      if (mounted) _message('Could not save your settings. Please try again.');
+    }
+  }
 
   void _message(String text) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -54,28 +111,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _section('Privacy and discovery', [
           SwitchListTile(
             value: _visible,
-            onChanged: (value) => setState(() => _visible = value),
+            onChanged: (value) { setState(() => _visible = value); _saveSettings(); },
             title: const Text('Show my profile'),
             subtitle: const Text('Allow eligible members to discover your profile'),
             activeColor: CovenantColors.burgundy,
           ),
           SwitchListTile(
             value: _discoverable,
-            onChanged: (value) => setState(() => _discoverable = value),
+            onChanged: (value) { setState(() => _discoverable = value); _saveSettings(); },
             title: const Text('Appear in discovery'),
             subtitle: const Text('Pause discovery without deleting your account'),
             activeColor: CovenantColors.burgundy,
           ),
           SwitchListTile(
             value: _showOnline,
-            onChanged: (value) => setState(() => _showOnline = value),
+            onChanged: (value) { setState(() => _showOnline = value); _saveSettings(); },
             title: const Text('Show online status'),
             subtitle: const Text('Let matches see when you are active'),
             activeColor: CovenantColors.burgundy,
           ),
           SwitchListTile(
             value: _allowReadReceipts,
-            onChanged: (value) => setState(() => _allowReadReceipts = value),
+            onChanged: (value) { setState(() => _allowReadReceipts = value); _saveSettings(); },
             title: const Text('Read receipts'),
             subtitle: const Text('Share when you have read a message'),
             activeColor: CovenantColors.burgundy,
