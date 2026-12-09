@@ -39,6 +39,34 @@ describe('DiscoveryService', () => {
     service = new DiscoveryService(prisma as PrismaService);
   });
 
+  it('enforces reciprocal city-only location preferences', async () => {
+    prisma.user.findUnique.mockResolvedValueOnce({
+      id: viewerId,
+      status: 'ACTIVE',
+      emailVerifiedAt: new Date(),
+      phoneVerifiedAt: null,
+      dateOfBirth: new Date('1995-01-01T00:00:00.000Z'),
+      profile: { fullName: 'Viewer', city: 'Nairobi', countryCode: 'KE' },
+      faithProfile: { denomination: 'Anglican', faithValues: ['Prayer'] },
+      preferences: { locationScope: 'CITY' },
+      settings: null,
+    });
+    prisma.user.findMany.mockResolvedValueOnce([{
+      id: candidateId,
+      status: 'ACTIVE',
+      emailVerifiedAt: new Date(),
+      phoneVerifiedAt: null,
+      dateOfBirth: new Date('1997-01-01T00:00:00.000Z'),
+      profile: { fullName: 'Candidate', city: 'Mombasa', countryCode: 'KE' },
+      faithProfile: { denomination: 'Anglican', faithValues: ['Prayer'] },
+      preferences: null,
+      settings: null,
+    }]);
+
+    const result = await service.discover(viewerId);
+    expect(result.items).toHaveLength(0);
+  });
+
   it('includes verified members with no settings row using the default visible state', async () => {
     const result = await service.discover(viewerId);
     expect(result.items).toHaveLength(1);
