@@ -100,7 +100,7 @@ export class AuthService {
       where: { id: challengeId },
       include: { user: true },
     });
-    if (!previous || previous.consumedAt || previous.user.status === AccountStatus.DELETED) {
+    if (!previous || previous.consumedAt || (previous.user.status !== AccountStatus.ACTIVE && previous.user.status !== AccountStatus.PENDING)) {
       throw new UnauthorizedException('This verification request is no longer available.');
     }
     const cooldownMs = Number(this.config.get<string>('OTP_RESEND_COOLDOWN_SECONDS', '60')) * 1000;
