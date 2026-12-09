@@ -55,6 +55,21 @@ class ProfileApiClient {
     return decoded;
   }
 
+  Future<Map<String, dynamic>> getMe() async {
+    final response = await _http.get(_uri(''), headers: await _headers());
+    final dynamic decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final message = decoded is Map<String, dynamic>
+          ? (decoded['message']?.toString() ?? 'Unable to load your profile.')
+          : 'Unable to load your profile.';
+      throw CovenantApiException(message, statusCode: response.statusCode);
+    }
+    if (decoded is! Map<String, dynamic>) {
+      throw const CovenantApiException('Unexpected profile response.');
+    }
+    return decoded;
+  }
+
   Future<void> savePersonal({
     required String fullName,
     required String gender,
