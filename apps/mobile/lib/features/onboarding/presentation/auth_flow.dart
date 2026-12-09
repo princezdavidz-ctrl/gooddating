@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/network/auth_api_client.dart';
 import '../../../core/network/messaging_api_client.dart';
+import '../../../core/network/profile_api_client.dart';
 import '../../../core/storage/covenant_session_store.dart';
 import '../../dashboard/presentation/covenant_dashboard.dart';
 import '../../../app/app_theme.dart';
@@ -475,19 +476,25 @@ class _OtpScreenState extends State<OtpScreen> {
         sessionStore: _session,
       ).verifyOtp(challengeId: widget.challengeId, code: _code.text);
       if (!mounted) return;
-      if (widget.isNewAccount) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const ProfileSetupFlow()),
-          (route) => route.isFirst,
-        );
-      } else {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const CovenantDashboard()),
-          (route) => false,
-        );
+      var needsProfileSetup = widget.isNewAccount;
+      if (!widget.isNewAccount) {
+        final profile = await ProfileApiClient(
+          baseUrl: _apiBaseUrl,
+          sessionStore: _session,
+        ).getMe();
+        final completion = profile['completion'] as Map<String, dynamic>? ?? {};
+        needsProfileSetup = completion['isComplete'] != true;
       }
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => needsProfileSetup
+              ? const ProfileSetupFlow()
+              : const CovenantDashboard(),
+        ),
+        (route) => false,
+      );
     } on CovenantApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
