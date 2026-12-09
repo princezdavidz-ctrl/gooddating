@@ -11,7 +11,8 @@ import '../../subscriptions/presentation/subscriptions_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 
 class CovenantDashboard extends StatefulWidget {
-  const CovenantDashboard({super.key});
+  const CovenantDashboard({super.key, this.onSignedOut});
+  final VoidCallback? onSignedOut;
 
   @override
   State<CovenantDashboard> createState() => _CovenantDashboardState();
@@ -48,7 +49,7 @@ class _CovenantDashboardState extends State<CovenantDashboard> {
           const SizedBox(width: 6),
         ],
       ),
-      drawer: const _CovenantDrawer(),
+      drawer: _CovenantDrawer(onSignedOut: widget.onSignedOut),
       body: IndexedStack(index: _tab, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
@@ -195,7 +196,8 @@ class _ProfilePage extends StatelessWidget {
 }
 
 class _CovenantDrawer extends StatelessWidget {
-  const _CovenantDrawer();
+  const _CovenantDrawer({this.onSignedOut});
+  final VoidCallback? onSignedOut;
 
   @override
   Widget build(BuildContext context) => Drawer(
@@ -215,7 +217,7 @@ class _CovenantDrawer extends StatelessWidget {
       _DrawerItem(icon: Icons.shield_outlined, title: 'Safety centre', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const SafetyCentreScreen())); }),
       _DrawerItem(icon: Icons.call_outlined, title: 'Call history', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const CallsScreen())); }),
       _DrawerItem(icon: Icons.workspace_premium_outlined, title: 'Subscription', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionsScreen())); }),
-      _DrawerItem(icon: Icons.settings_outlined, title: 'Settings', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())); }),
+      _DrawerItem(icon: Icons.settings_outlined, title: 'Settings', onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(onSignedOut: onSignedOut))); }),
       const Spacer(),
       const Divider(color: CovenantColors.border),
       const Padding(padding: EdgeInsets.all(16), child: Text('Faith • Love • Forever', style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', fontSize: 12))),
