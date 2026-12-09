@@ -73,8 +73,10 @@ describe('DiscoveryService', () => {
     expect(result.items[0].id).toBe(candidateId);
     expect(prisma.user.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({
-        OR: expect.arrayContaining([
-          { settings: { is: null } },
+        AND: expect.arrayContaining([
+          expect.objectContaining({
+            OR: expect.arrayContaining([{ settings: { is: null } }]),
+          }),
         ]),
       }),
     }));
