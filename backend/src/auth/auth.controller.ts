@@ -7,6 +7,8 @@ import { LoginDto } from './dto/login.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { ResendOtpDto } from './dto/resend-otp.dto';
+import { PasswordResetRequestDto } from './dto/password-reset-request.dto';
+import { PasswordResetConfirmDto } from './dto/password-reset-confirm.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -22,6 +24,16 @@ export class AuthController {
   @Post('resend-otp')
   @HttpCode(HttpStatus.OK)
   resendOtp(@Body() dto: ResendOtpDto) { return this.auth.resendOtp(dto.challengeId); }
+
+  @Post('password-reset/request')
+  @HttpCode(HttpStatus.OK)
+  requestPasswordReset(@Body() dto: PasswordResetRequestDto) { return this.auth.requestPasswordReset(dto.email); }
+
+  @Post('password-reset/confirm')
+  @HttpCode(HttpStatus.OK)
+  confirmPasswordReset(@Body() dto: PasswordResetConfirmDto) {
+    return this.auth.confirmPasswordReset(dto.challengeId, dto.code, dto.newPassword);
+  }
 
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
