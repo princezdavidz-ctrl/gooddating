@@ -1,5 +1,5 @@
 import {
-  BadRequestException, ConflictException, ForbiddenException, Injectable, TooManyRequestsException, UnauthorizedException,
+  BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -105,7 +105,7 @@ export class AuthService {
     }
     const cooldownMs = Number(this.config.get<string>('OTP_RESEND_COOLDOWN_SECONDS', '60')) * 1000;
     if (Date.now() - previous.createdAt.getTime() < cooldownMs) {
-      throw new TooManyRequestsException('Please wait before requesting another verification code.');
+      throw new HttpException('Please wait before requesting another verification code.', HttpStatus.TOO_MANY_REQUESTS);
     }
     await this.prisma.otpChallenge.updateMany({
       where: { userId: previous.userId, consumedAt: null },
@@ -120,7 +120,7 @@ export class AuthService {
   async requestPasswordReset(emailInput: string) {
     const email = emailInput.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email } });
-    let challengeId = randomUUID();
+    let challengeId: string = randomUUID();
     if (user && user.status === AccountStatus.ACTIVE && user.emailVerifiedAt) {
       try {
         const cooldownMs = Number(this.config.get<string>('OTP_RESEND_COOLDOWN_SECONDS', '60')) * 1000;
