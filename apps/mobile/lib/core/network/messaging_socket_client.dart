@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import '../storage/covenant_session_store.dart';
@@ -21,7 +23,7 @@ class MessagingSocketClient {
     }
     disconnect();
     final socketUri = Uri.parse(baseUrl);
-    _socket = io.io(
+    final socket = io.io(
       '${socketUri.origin}/messaging',
       io.OptionBuilder()
           .setTransports(['websocket'])
@@ -29,7 +31,22 @@ class MessagingSocketClient {
           .disableAutoConnect()
           .enableReconnection()
           .build(),
-    )..connect();
+    );
+    _socket = socket;
+    final connected = Completer<void>();
+    socket.once('connect', (_) {
+      if (!connected.isCompleted) connected.complete();
+    });
+    socket.once('connect_error', (error) {
+      if (!connected.isCompleted) {
+        connected.completeError(StateError('Messaging connection failed: $error'));
+      }
+    });
+    socket.connect();
+    await connected.future.timeout(
+      const Duration(seconds: 15),
+      onTimeout: () => throw TimeoutException('Messaging connection timed out.'),
+    );
   }
 
   void joinConversation(String conversationId) {
