@@ -52,7 +52,7 @@ The backend also needs a production PostgreSQL database, applied Prisma migratio
 ## Still outstanding
 
 - Profile photo upload and private media storage.
-- Persisted distance radius and education preference fields (the current preference UI exposes these but the API schema does not yet store them).
+- Verify location-distance matching semantics and finish end-to-end tests for all preference filters.
 - Server-synchronised privacy/notification settings and a complete logout UI.
 - Moderation report submission and end-to-end block controls across all client screens.
 - Push notifications and device-token registration.
