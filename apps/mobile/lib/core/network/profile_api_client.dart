@@ -124,6 +124,32 @@ class ProfileApiClient {
     });
   }
 
+  Future<void> submitReport({
+    required String reportedUserId,
+    required String reason,
+    String? details,
+  }) async {
+    final base = Uri.parse(baseUrl);
+    final basePath = base.path.endsWith('/') ? base.path.substring(0, base.path.length - 1) : base.path;
+    final uri = base.replace(path: '$basePath/api/v1/safety/reports');
+    final response = await _http.post(
+      uri,
+      headers: await _headers(),
+      body: jsonEncode({
+        'reportedUserId': reportedUserId,
+        'reason': reason,
+        if (details != null && details.trim().isNotEmpty) 'details': details.trim(),
+      }),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final dynamic decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+      final message = decoded is Map<String, dynamic>
+          ? (decoded['message']?.toString() ?? 'Unable to submit this report.')
+          : 'Unable to submit this report.';
+      throw CovenantApiException(message, statusCode: response.statusCode);
+    }
+  }
+
   Future<Map<String, dynamic>> getSettings() async {
     final response = await _http.get(_uri('settings'), headers: await _headers());
     final dynamic decoded = response.body.isEmpty ? null : jsonDecode(response.body);
