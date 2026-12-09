@@ -5,6 +5,8 @@
 - `POST /api/v1/auth/login`: validate email/password and send a second-factor email code.
 - `POST /api/v1/auth/verify-otp`: consume a one-time code and issue access/refresh tokens.
 - `POST /api/v1/auth/resend-otp`: invalidate the previous challenge and send a fresh code subject to a cooldown.
+- `POST /api/v1/auth/password-reset/request`: request a reset code without revealing whether an email belongs to an account.
+- `POST /api/v1/auth/password-reset/confirm`: verify a purpose-bound code, update the password and revoke existing refresh sessions.
 - `POST /api/v1/auth/refresh`: rotate a single-use refresh token.
 - `POST /api/v1/auth/logout`: revoke the supplied refresh session; requires a valid access token.
 - `GET /api/v1/auth/me`: return the authenticated account; requires a valid access token.
@@ -39,7 +41,8 @@ OTP verification request
 - Registration rejects users younger than 18.
 - Registration requires explicit Terms and Privacy acceptance and records both acceptance timestamps and document versions.
 - Passwords are hashed with bcrypt (12 rounds).
-- OTPs are cryptographically random six-digit values, bcrypt-hashed at rest, expire, and have a configurable attempt limit and resend cooldown.
+- OTPs are cryptographically random six-digit values, bcrypt-hashed at rest, purpose-bound (verification, login or password reset), expire, and have configurable attempt limits and resend cooldown.
+- Password reset uses a generic response to prevent account enumeration and revokes existing refresh sessions.
 - OTP delivery uses SMTP; the service does not return or log OTP values.
 - Login requires password validation followed by email OTP.
 - Access JWTs and refresh JWTs use separate secrets.
