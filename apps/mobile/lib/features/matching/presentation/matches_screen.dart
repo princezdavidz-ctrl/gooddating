@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
+import '../../../core/network/discovery_api_client.dart';
+import '../../../core/network/messaging_api_client.dart';
+import '../../../core/storage/covenant_session_store.dart';
 import '../../discovery/presentation/discovery_screen.dart';
 
 @immutable
@@ -10,12 +13,83 @@ class CovenantMatch {
   final DateTime matchedAt;
 }
 
-class MatchesScreen extends StatelessWidget {
+class MatchesScreen extends StatefulWidget {
   const MatchesScreen({super.key, this.matches = const []});
   final List<CovenantMatch> matches;
 
   @override
+  State<MatchesScreen> createState() => _MatchesScreenState();
+}
+
+class _MatchesScreenState extends State<MatchesScreen> {
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _session = CovenantSessionStore();
+  List<CovenantMatch> _remoteMatches = [];
+  bool _loading = false;
+  String? _error;
+
+  bool get _remoteMode => widget.matches.isEmpty && _apiBaseUrl.isNotEmpty;
+  List<CovenantMatch> get _matches =>
+      widget.matches.isNotEmpty ? widget.matches : _remoteMatches;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_remoteMode) _loadMatches();
+  }
+
+  CovenantMemberProfile _memberFromJson(Map<String, dynamic> member) {
+    final profile = member['profile'] as Map<String, dynamic>? ?? {};
+    final faith = member['faithProfile'] as Map<String, dynamic>? ?? {};
+    final fullName = profile['fullName']?.toString().trim() ?? 'Covenant member';
+    return CovenantMemberProfile(
+      id: member['id']?.toString() ?? '',
+      firstName: fullName.split(RegExp(r'\s+')).first,
+      age: (member['age'] as num?)?.toInt() ?? 18,
+      city: profile['city']?.toString() ?? '',
+      denomination: faith['denomination']?.toString() ?? 'Christian',
+      bio: profile['bio']?.toString() ?? '',
+      faithValues: (faith['faithValues'] as List<dynamic>? ?? []).map((v) => v.toString()).toList(),
+      churchAttendance: faith['churchAttendance']?.toString() ?? 'Not specified',
+      photoUrl: profile['photoUrl']?.toString(),
+    );
+  }
+
+  Future<void> _loadMatches() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final rows = await DiscoveryApiClient(baseUrl: _apiBaseUrl, sessionStore: _session).getMatches();
+      if (!mounted) return;
+      setState(() {
+        _remoteMatches = rows.map((row) => CovenantMatch(
+          id: row['id']?.toString() ?? '',
+          matchedAt: DateTime.tryParse(row['createdAt']?.toString() ?? '') ?? DateTime.now(),
+          profile: _memberFromJson(row['member'] as Map<String, dynamic>? ?? {}),
+        )).toList();
+      });
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not load your matches. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(_error!, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          ElevatedButton(onPressed: _loadMatches, child: const Text('Retry')),
+        ]),
+      ));
+    }
+    final matches = _matches;
     if (matches.isEmpty) {
       return ListView(padding: const EdgeInsets.all(22), children: const [
         SizedBox(height: 22),
