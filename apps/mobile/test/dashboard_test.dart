@@ -9,10 +9,10 @@ void main() {
     expect(find.text('Your activity'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('Home')), findsOneWidget);
-    expect(find.text('Discover'), findsOneWidget);
-    expect(find.text('Matches'), findsOneWidget);
-    expect(find.text('Messages'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
+    expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('Discover')), findsOneWidget);
+    expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('Matches')), findsOneWidget);
+    expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('Messages')), findsOneWidget);
+    expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('Profile')), findsOneWidget);
   });
 
   testWidgets('bottom navigation opens discover and matches pages', (tester) async {
