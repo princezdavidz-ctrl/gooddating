@@ -12,7 +12,7 @@ All endpoints require `Authorization: Bearer <access-token>`. The account ID is 
 
 ## Partner preferences
 - `GET /api/v1/profile/me/preferences`
-- `PUT /api/v1/profile/me/preferences` — age range (18–80), location scope, long-distance setting, denomination and faith-value arrays, relationship intent, marriage timeline and church importance. Partial updates are supported.
+- `PUT /api/v1/profile/me/preferences` — age range (18–80), location scope, maximum distance in kilometres, long-distance setting, education preference, denomination and faith-value arrays, relationship intent, marriage timeline and church importance. Partial updates are supported.
 
 ## Privacy settings
 - `GET /api/v1/profile/me/settings`
