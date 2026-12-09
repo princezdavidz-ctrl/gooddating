@@ -61,7 +61,7 @@ The backend also needs a production PostgreSQL database, applied Prisma migratio
 
 - Profile photo upload and private media storage.
 - Implement radius-based distance filtering once verified member coordinates are collected, and add member education fields before enabling education filters.
-- OTP resend and password/account recovery.
+- Password/account recovery and email-change verification.
 - Automatic access-token refresh during an active session after a 401 response.
 - Push notification delivery and an administrator moderation queue/workflow.
 - Moderation review, evidence handling, escalation and appeal workflows.
