@@ -14,7 +14,9 @@ void main() {
     expect(find.text('Protect your information'), findsOneWidget);
     expect(find.text('Before meeting or calling'), findsOneWidget);
     expect(find.text('Report concerning behavior'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Block'), 300);
     expect(find.text('Block'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Privacy and consent'), 300);
     expect(find.text('Privacy and consent'), findsOneWidget);
     expect(find.text('If you are in immediate danger'), findsOneWidget);
   });
