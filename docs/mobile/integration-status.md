@@ -28,6 +28,7 @@ This document distinguishes implemented mobile/backend integration from prototyp
 - Profile visibility, discovery pause, online status and read-receipt settings load from and save to the authenticated settings API.
 - Sign-out revokes the refresh session and clears credentials from secure storage.
 - Chat blocking and the blocked-members list use persistent block/unblock endpoints; discovery and messaging enforce blocks server-side.
+- Chat report submission is connected to the authenticated safety-report API; report history is available through the backend.
 
 ### Messaging
 - Conversations load from `GET /api/v1/conversations`.
@@ -58,8 +59,8 @@ The backend also needs a production PostgreSQL database, applied Prisma migratio
 
 - Profile photo upload and private media storage.
 - Verify location-distance matching semantics and finish end-to-end tests for all preference filters.
-- Account recovery, fully server-synchronised notification preferences and moderation report submission.
-- Moderation report submission and block controls from all entry points.
+- Account recovery, push notification delivery and an administrator moderation queue/workflow.
+- Moderation review, evidence handling, escalation and appeal workflows.
 - Push notifications and device-token registration.
 - Payment provider integration and subscription enforcement.
 - Voice/video calling provider and runtime permissions.
