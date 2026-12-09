@@ -6,7 +6,7 @@ import { JwtService } from '@nestjs/jwt';
 describe('AuthController', () => {
   let controller: AuthController;
   const auth = {
-    register: jest.fn(), login: jest.fn(), verifyOtp: jest.fn(),
+    register: jest.fn(), login: jest.fn(), resendOtp: jest.fn(), verifyOtp: jest.fn(),
     refresh: jest.fn(), logout: jest.fn(), me: jest.fn(),
   };
 
@@ -27,6 +27,11 @@ describe('AuthController', () => {
     auth.register.mockResolvedValue({ challengeId: 'challenge' });
     await expect(controller.register(dto)).resolves.toEqual({ challengeId: 'challenge' });
     expect(auth.register).toHaveBeenCalledWith(dto);
+  });
+
+  it('forwards OTP resend requests', async () => {
+    auth.resendOtp.mockResolvedValue({ challengeId: 'next-challenge' });
+    await expect(controller.resendOtp({ challengeId: '00000000-0000-4000-8000-000000000001' })).resolves.toEqual({ challengeId: 'next-challenge' });
   });
 
   it('forwards OTP verification', async () => {
