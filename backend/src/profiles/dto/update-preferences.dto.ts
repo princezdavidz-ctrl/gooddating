@@ -15,6 +15,8 @@ export class UpdatePreferencesDto {
   @IsOptional() @IsInt() @Min(18) @Max(80) @Validate(AgeRangeConstraint) maximumAge?: number;
   @IsOptional() @IsString() @MaxLength(40) locationScope?: string;
   @IsOptional() @IsBoolean() allowLongDistance?: boolean;
+  @IsOptional() @IsInt() @Min(1) @Max(20000) maximumDistanceKm?: number;
+  @IsOptional() @IsString() @MaxLength(100) educationPreference?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(30) @IsString({ each: true }) @MaxLength(100, { each: true }) denominations?: string[];
   @IsOptional() @IsArray() @ArrayMaxSize(30) @IsString({ each: true }) @MaxLength(80, { each: true }) faithValues?: string[];
   @IsOptional() @IsEnum(RelationshipIntent) relationshipIntent?: RelationshipIntent;
