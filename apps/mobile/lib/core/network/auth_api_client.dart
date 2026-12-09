@@ -72,6 +72,22 @@ class AuthApiClient {
     });
   }
 
+  Future<Map<String, dynamic>> requestPasswordReset(String email) {
+    return _post('password-reset/request', {'email': email.trim().toLowerCase()});
+  }
+
+  Future<void> confirmPasswordReset({
+    required String challengeId,
+    required String code,
+    required String newPassword,
+  }) async {
+    await _post('password-reset/confirm', {
+      'challengeId': challengeId,
+      'code': code.trim(),
+      'newPassword': newPassword,
+    });
+  }
+
   Future<Map<String, dynamic>> resendOtp(String challengeId) {
     return _post('resend-otp', {'challengeId': challengeId});
   }
