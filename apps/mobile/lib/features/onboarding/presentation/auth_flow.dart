@@ -280,7 +280,11 @@ class _SignInScreenState extends State<SignInScreen> {
         onPressed: _loading ? null : _signIn,
         child: Text(_loading ? 'Signing in…' : 'Sign in'),
       ),
-      const SizedBox(height: 18),
+      Center(child: TextButton(
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PasswordResetRequestScreen())),
+        child: const Text('Forgot password?'),
+      )),
+      const SizedBox(height: 8),
       Center(child: TextButton(
         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
         child: const Text('New to Covenant? Create an account'),
@@ -573,6 +577,256 @@ class _OtpScreenState extends State<OtpScreen> {
         'A short cooldown applies between resend requests. Check your email inbox and spam folder.',
         textAlign: TextAlign.center,
         style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', fontSize: 12),
+      ),
+    ],
+  );
+}
+
+class PasswordResetRequestScreen extends StatefulWidget {
+  const PasswordResetRequestScreen({super.key});
+
+  @override
+  State<PasswordResetRequestScreen> createState() => _PasswordResetRequestScreenState();
+}
+
+class _PasswordResetRequestScreenState extends State<PasswordResetRequestScreen> {
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _email = TextEditingController();
+  final _session = CovenantSessionStore();
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _request() async {
+    if (!_email.text.trim().contains('@')) {
+      setState(() => _error = 'Enter the email address associated with your account.');
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      final result = await AuthApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).requestPasswordReset(_email.text);
+      if (!mounted) return;
+      Navigator.push(context, MaterialPageRoute(
+        builder: (_) => PasswordResetConfirmScreen(
+          challengeId: result['challengeId'].toString(),
+          email: _email.text.trim(),
+        ),
+      ));
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not request a reset code. Please try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _AuthScaffold(
+    title: 'Reset your password',
+    subtitle: 'Enter your account email. If an active account exists, we will send a reset code.',
+    children: [
+      TextField(
+        controller: _email,
+        keyboardType: TextInputType.emailAddress,
+        autofillHints: const [AutofillHints.email],
+        decoration: const InputDecoration(labelText: 'Email address', prefixIcon: Icon(Icons.mail_outline)),
+      ),
+      if (_error != null) ...[
+        const SizedBox(height: 12),
+        Text(_error!, style: const TextStyle(color: CovenantColors.burgundy)),
+      ],
+      const SizedBox(height: 18),
+      ElevatedButton(
+        onPressed: _loading ? null : _request,
+        child: Text(_loading ? 'Requesting code…' : 'Send reset code'),
+      ),
+    ],
+  );
+}
+
+class PasswordResetConfirmScreen extends StatefulWidget {
+  const PasswordResetConfirmScreen({super.key, required this.challengeId, required this.email});
+  final String challengeId;
+  final String email;
+
+  @override
+  State<PasswordResetConfirmScreen> createState() => _PasswordResetConfirmScreenState();
+}
+
+class _PasswordResetConfirmScreenState extends State<PasswordResetConfirmScreen> {
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _code = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  final _session = CovenantSessionStore();
+  late String _challengeId;
+  bool _loading = false;
+  bool _resending = false;
+  String? _error;
+  String? _notice;
+
+  @override
+  void initState() {
+    super.initState();
+    _challengeId = widget.challengeId;
+  }
+
+  @override
+  void dispose() {
+    _code.dispose();
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!RegExp(r'^\d{6}
+  const _FlowScaffold({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Padding(padding: const EdgeInsets.fromLTRB(24, 12, 24, 24), child: child),
+    ),
+  );
+}
+
+class _AuthScaffold extends StatelessWidget {
+  const _AuthScaffold({required this.title, required this.subtitle, required this.children});
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(leading: const BackButton()),
+    body: SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const BrandMark(compact: true),
+            const SizedBox(height: 30),
+            Text(title, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            Text(subtitle, textAlign: TextAlign.center,
+                style: const TextStyle(color: CovenantColors.muted, fontFamily: 'Arial')),
+            const SizedBox(height: 28),
+            ...children,
+          ],
+        ),
+      ),
+    ),
+  );
+}
+).hasMatch(_code.text.trim())) {
+      setState(() => _error = 'Enter the six-digit reset code.');
+      return;
+    }
+    if (_password.text.length < 10 || _password.text != _confirm.text) {
+      setState(() => _error = 'Enter matching passwords with at least 10 characters.');
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      await AuthApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).confirmPasswordReset(
+        challengeId: _challengeId,
+        code: _code.text,
+        newPassword: _password.text,
+      );
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const SignInScreen()),
+        (route) => false,
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password reset. Sign in with your new password.')),
+      );
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not reset your password. Please try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _resend() async {
+    setState(() { _resending = true; _error = null; _notice = null; });
+    try {
+      final result = await AuthApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).resendOtp(_challengeId);
+      if (mounted) {
+        setState(() {
+          _challengeId = result['challengeId']?.toString() ?? _challengeId;
+          _notice = 'If the account exists, a new reset code has been sent.';
+        });
+      }
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not resend the reset code.');
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _AuthScaffold(
+    title: 'Choose a new password',
+    subtitle: 'Enter the reset code sent to ${widget.email} and choose a new password.',
+    children: [
+      TextField(
+        controller: _code,
+        keyboardType: TextInputType.number,
+        maxLength: 6,
+        decoration: const InputDecoration(labelText: '6-digit reset code', counterText: ''),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _password,
+        obscureText: true,
+        decoration: const InputDecoration(labelText: 'New password (at least 10 characters)'),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _confirm,
+        obscureText: true,
+        decoration: const InputDecoration(labelText: 'Confirm new password'),
+      ),
+      if (_error != null) ...[
+        const SizedBox(height: 12),
+        Text(_error!, style: const TextStyle(color: CovenantColors.burgundy)),
+      ],
+      if (_notice != null) ...[
+        const SizedBox(height: 8),
+        Text(_notice!, style: const TextStyle(color: CovenantColors.gold)),
+      ],
+      const SizedBox(height: 18),
+      ElevatedButton(
+        onPressed: _loading ? null : _submit,
+        child: Text(_loading ? 'Updating password…' : 'Update password'),
+      ),
+      TextButton(
+        onPressed: _resending || _loading ? null : _resend,
+        child: Text(_resending ? 'Sending…' : 'Resend reset code'),
       ),
     ],
   );
