@@ -18,7 +18,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(theme: CovenantTheme.light, home: ChatScreen(conversation: conversation)));
     expect(find.textContaining('Messages stay on this device'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Hello Grace');
-    await tester.tap(find.byTooltip('Send locally'));
+    await tester.tap(find.byTooltip('Send message'));
     await tester.pump();
     expect(find.text('Hello Grace'), findsOneWidget);
     expect(find.textContaining('Sending locally'), findsOneWidget);
