@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
+import '../../../core/network/messaging_api_client.dart';
+import '../../../core/network/profile_api_client.dart';
+import '../../../core/storage/covenant_session_store.dart';
 
 class ProfileSetupFlow extends StatefulWidget {
   const ProfileSetupFlow({super.key});
@@ -18,6 +21,10 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow> {
   String _attendance = 'Weekly';
   final Set<String> _values = {'Prayer', 'Honesty'};
   int _step = 0;
+  bool _saving = false;
+  String? _saveError;
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _session = CovenantSessionStore();
 
   static const denominations = [
     'Anglican', 'Baptist', 'Catholic', 'Evangelical', 'Lutheran',
@@ -57,7 +64,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow> {
     if (picked != null) setState(() => _dob = picked);
   }
 
-  void _continue() {
+  Future<void> _continue() async {
     if (_step == 0) {
       if (age == null) {
         _notice('Please select your date of birth.');
@@ -71,8 +78,46 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow> {
     if (_step == 1 && !_formKey.currentState!.validate()) return;
     if (_step < 3) {
       setState(() => _step++);
-    } else {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileSetupCompleteScreen()));
+      return;
+    }
+    await _saveProfile();
+  }
+
+  Future<void> _saveProfile() async {
+    if (_gender == null) {
+      _notice('Please select your gender.');
+      return;
+    }
+    setState(() { _saving = true; _saveError = null; });
+    try {
+      final api = ProfileApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+      final gender = switch (_gender) {
+        'Woman' => 'WOMAN',
+        'Man' => 'MAN',
+        _ => 'PREFER_NOT_TO_SAY',
+      };
+      await api.savePersonal(
+        fullName: _name.text,
+        gender: gender,
+        city: _city.text,
+        bio: _bio.text,
+      );
+      await api.saveFaith(
+        denomination: _denomination,
+        churchAttendance: _attendance,
+        faithValues: _values.toList(),
+      );
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const PartnerPreferencesFlow()),
+      );
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _saveError = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _saveError = 'Could not save your profile. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -114,6 +159,10 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow> {
               ),
             ))),
           ),
+          if (_saveError != null) Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(_saveError!, style: const TextStyle(color: CovenantColors.burgundy)),
+          ),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 4, 24, 20),
@@ -132,8 +181,8 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow> {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
             child: ElevatedButton(
-              onPressed: _continue,
-              child: Text(_step == 3 ? 'Finish profile setup' : 'Continue'),
+              onPressed: _saving ? null : _continue,
+              child: Text(_saving ? 'Saving profile…' : (_step == 3 ? 'Save profile and continue' : 'Continue')),
             ),
           ),
         ]),
