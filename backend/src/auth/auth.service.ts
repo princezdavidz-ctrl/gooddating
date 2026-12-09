@@ -1,5 +1,5 @@
 import {
-  BadRequestException, ConflictException, ForbiddenException, Injectable, UnauthorizedException,
+  BadRequestException, ConflictException, ForbiddenException, Injectable, TooManyRequestsException, UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -93,6 +93,28 @@ export class AuthService {
       throw new ForbiddenException('Verify your email before signing in.');
     }
     return { message: 'Verification code sent.', ...(await this.issueOtp(user.id, email)) };
+  }
+
+  async resendOtp(challengeId: string) {
+    const previous = await this.prisma.otpChallenge.findUnique({
+      where: { id: challengeId },
+      include: { user: true },
+    });
+    if (!previous || previous.consumedAt || previous.user.status === AccountStatus.DELETED) {
+      throw new UnauthorizedException('This verification request is no longer available.');
+    }
+    const cooldownMs = Number(this.config.get<string>('OTP_RESEND_COOLDOWN_SECONDS', '60')) * 1000;
+    if (Date.now() - previous.createdAt.getTime() < cooldownMs) {
+      throw new TooManyRequestsException('Please wait before requesting another verification code.');
+    }
+    await this.prisma.otpChallenge.updateMany({
+      where: { userId: previous.userId, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+    return {
+      message: 'A new verification code has been sent.',
+      ...(await this.issueOtp(previous.userId, previous.destination)),
+    };
   }
 
   async verifyOtp(dto: VerifyOtpDto) {
