@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
+import '../../../core/network/auth_api_client.dart';
+import '../../../core/storage/covenant_session_store.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.onSignedOut});
+  final VoidCallback? onSignedOut;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -124,7 +127,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'Sign out?',
               'You will need to sign in again to access Covenant.',
               action: 'Sign out',
-              onConfirm: () => _message('Sign-out will be connected to authentication.'),
+              onConfirm: _performSignOut,
             ),
           ),
           ListTile(
@@ -149,6 +152,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ],
     ),
   );
+
+  Future<void> _performSignOut() async {
+    const apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+    final client = AuthApiClient(
+      baseUrl: apiBaseUrl,
+      sessionStore: CovenantSessionStore(),
+    );
+    try {
+      await client.logout();
+      if (!mounted) return;
+      if (widget.onSignedOut != null) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        widget.onSignedOut!();
+      } else {
+        _message('You have been signed out. Your secure session has been cleared.');
+      }
+    } catch (_) {
+      if (mounted) _message('Your session could not be cleared. Please try again.');
+    } finally {
+      client.close();
+    }
+  }
 
   Widget _section(String title, List<Widget> children) => Card(
     color: CovenantColors.surface,
