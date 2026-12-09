@@ -7,6 +7,7 @@ import { ProfilesModule } from './profiles/profiles.module';
 import { DiscoveryModule } from './discovery/discovery.module';
 import { MessagingModule } from './messaging/messaging.module';
 import { SafetyModule } from './safety/safety.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { SafetyModule } from './safety/safety.module';
     DiscoveryModule,
     MessagingModule,
     SafetyModule,
+    NotificationsModule,
     HealthModule,
   ],
 })
