@@ -16,3 +16,6 @@ All endpoints require an access token. The viewer identity is always taken from 
 
 ## Deployment notes
 The Prisma schema now includes `Swipe` and `Match` models. Before running the API against PostgreSQL, generate the Prisma client and create/apply a migration. The code does not create a database migration automatically. Profile photo/media delivery, gender preferences, geographic distance calculations, moderation/report review, and real-time match notifications remain future work.
+
+
+Location scope enforcement currently supports same-city and same-country preferences. Maximum-distance radius and education preferences are stored but are not used as discovery filters yet; distance enforcement requires member coordinates and education requires a member education field.
