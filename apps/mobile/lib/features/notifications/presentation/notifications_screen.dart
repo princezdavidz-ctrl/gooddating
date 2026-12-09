@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
 import '../../../core/network/messaging_api_client.dart';
+import '../../../core/network/notifications_api_client.dart';
 import '../../../core/network/profile_api_client.dart';
 import '../../../core/storage/covenant_session_store.dart';
 
@@ -33,7 +34,12 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _session = CovenantSessionStore();
   late List<CovenantNotification> _items;
+  List<CovenantNotification> _remoteItems = [];
+  bool _loading = false;
+  String? _loadError;
   CovenantNotificationType? _filter;
   bool _matches = true;
   bool _messages = true;
@@ -44,9 +50,48 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     super.initState();
     _items = List.of(widget.initialNotifications);
+    if (widget.initialNotifications.isEmpty && _apiBaseUrl.isNotEmpty) _loadNotifications();
   }
 
-  List<CovenantNotification> get _filtered => _items
+  bool get _remoteMode => widget.initialNotifications.isEmpty && _apiBaseUrl.isNotEmpty;
+  List<CovenantNotification> get _allItems => widget.initialNotifications.isNotEmpty ? _items : _remoteItems;
+
+  CovenantNotification _fromJson(Map<String, dynamic> row) {
+    final type = switch (row['type']?.toString()) {
+      'MATCH' => CovenantNotificationType.match,
+      'MESSAGE' => CovenantNotificationType.message,
+      'LIKE' => CovenantNotificationType.like,
+      _ => CovenantNotificationType.system,
+    };
+    return CovenantNotification(
+      id: row['id']?.toString() ?? '',
+      title: row['title']?.toString() ?? 'Covenant update',
+      message: row['body']?.toString() ?? '',
+      type: type,
+      createdAt: DateTime.tryParse(row['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      read: row['readAt'] != null,
+    );
+  }
+
+  Future<void> _loadNotifications() async {
+    setState(() { _loading = true; _loadError = null; });
+    final api = NotificationsApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+    try {
+      final result = await api.getNotifications();
+      if (!mounted) return;
+      final rows = result['items'] as List<dynamic>? ?? [];
+      setState(() => _remoteItems = rows.map((row) => _fromJson(row as Map<String, dynamic>)).toList());
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _loadError = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _loadError = 'Could not load notifications. Check your connection and try again.');
+    } finally {
+      api.close();
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  List<CovenantNotification> get _filtered => _allItems
       .where((notification) => _filter == null || notification.type == _filter)
       .toList();
 
@@ -57,8 +102,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         CovenantNotificationType.system => Icons.notifications,
       };
 
-  void _markRead(String id) {
+  Future<void> _markRead(String id) async {
+    if (_remoteMode) {
+      final api = NotificationsApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+      try {
+        await api.markRead(id);
+      } on CovenantApiException catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        return;
+      } finally {
+        api.close();
+      }
+    }
     setState(() {
+      if (_remoteMode) {
+        _remoteItems = _remoteItems
+          .map((n) => n.id == id ? CovenantNotification(id: n.id, title: n.title, message: n.message, type: n.type, createdAt: n.createdAt, read: true) : n)
+          .toList();
+      } else {
       _items = _items
           .map((n) => n.id == id
               ? CovenantNotification(
@@ -71,11 +132,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 )
               : n)
           .toList();
+      }
     });
   }
 
-  void _markAll() {
+  Future<void> _markAll() async {
+    if (_remoteMode) {
+      final api = NotificationsApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+      try {
+        await api.markAllRead();
+      } on CovenantApiException catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        return;
+      } finally {
+        api.close();
+      }
+    }
     setState(() {
+      if (_remoteMode) {
+        _remoteItems = _remoteItems.map((n) => CovenantNotification(id: n.id, title: n.title, message: n.message, type: n.type, createdAt: n.createdAt, read: true)).toList();
+      } else {
       _items = _items
           .map((n) => CovenantNotification(
                 id: n.id,
@@ -86,12 +162,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 read: true,
               ))
           .toList();
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final unread = _items.where((n) => !n.read).length;
+    final unread = _allItems.where((n) => !n.read).length;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notifications'),
@@ -123,7 +200,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             TextButton(onPressed: _markAll, child: const Text('Read all')),
         ],
       ),
-      body: Column(
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _loadError != null
+              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_loadError!, textAlign: TextAlign.center), TextButton(onPressed: _loadNotifications, child: const Text('Retry'))])))
+              : Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
