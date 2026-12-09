@@ -77,6 +77,14 @@ class MessagingApiClient {
     return decoded;
   }
 
+  Future<Map<String, dynamic>> openConversationFromMatch(String matchId) async {
+    final data = await _request('POST', 'conversations/from-match/$matchId', body: {});
+    if (data is! Map<String, dynamic>) {
+      throw const CovenantApiException('Unexpected conversation response.');
+    }
+    return data;
+  }
+
   Future<List<Map<String, dynamic>>> getConversations() async {
     final data = await _request('GET', 'conversations');
     if (data is! List) throw const CovenantApiException('Unexpected conversations response.');
