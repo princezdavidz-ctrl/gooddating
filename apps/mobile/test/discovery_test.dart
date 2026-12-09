@@ -23,6 +23,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: DiscoveryScreen(profiles: [sample])));
     expect(find.text('Grace, 29'), findsOneWidget);
     expect(find.text('Nairobi • Anglican'), findsOneWidget);
+    await tester.ensureVisible(find.text('View full profile'));
     await tester.tap(find.text('View full profile'));
     await tester.pumpAndSettle();
     expect(find.text('Faith and community'), findsOneWidget);
@@ -31,6 +32,7 @@ void main() {
 
   testWidgets('like removes profile from current discovery list', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: DiscoveryScreen(profiles: [sample])));
+    await tester.ensureVisible(find.text('Like').first);
     await tester.tap(find.text('Like').first);
     await tester.pumpAndSettle();
     expect(find.text('Grace, 29'), findsNothing);
@@ -39,6 +41,7 @@ void main() {
 
   testWidgets('pass removes profile from current discovery list', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: DiscoveryScreen(profiles: [sample])));
+    await tester.ensureVisible(find.text('Pass').first);
     await tester.tap(find.text('Pass').first);
     await tester.pumpAndSettle();
     expect(find.text('Grace, 29'), findsNothing);
