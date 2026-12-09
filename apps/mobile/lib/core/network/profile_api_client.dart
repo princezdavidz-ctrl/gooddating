@@ -124,5 +124,46 @@ class ProfileApiClient {
     });
   }
 
+  Future<List<Map<String, dynamic>>> getBlockedMembers() async {
+    final response = await _http.get(
+      _uri('blocks'),
+      headers: await _headers(),
+    );
+    final dynamic decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw CovenantApiException('Unable to load blocked members.', statusCode: response.statusCode);
+    }
+    if (decoded is! List) throw const CovenantApiException('Unexpected blocked-members response.');
+    return decoded.cast<Map<String, dynamic>>();
+  }
+
+  Future<void> blockMember(String blockedUserId, {String? reason}) async {
+    final response = await _http.post(
+      _uri('blocks'),
+      headers: await _headers(),
+      body: jsonEncode({
+        'blockedUserId': blockedUserId,
+        if (reason != null) 'reason': reason,
+      }),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final dynamic decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+      final message = decoded is Map<String, dynamic>
+          ? (decoded['message']?.toString() ?? 'Unable to block this member.')
+          : 'Unable to block this member.';
+      throw CovenantApiException(message, statusCode: response.statusCode);
+    }
+  }
+
+  Future<void> unblockMember(String blockedUserId) async {
+    final base = Uri.parse(baseUrl);
+    final basePath = base.path.endsWith('/') ? base.path.substring(0, base.path.length - 1) : base.path;
+    final uri = base.replace(path: '$basePath/api/v1/profile/me/blocks/$blockedUserId');
+    final response = await _http.delete(uri, headers: await _headers());
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw CovenantApiException('Unable to unblock this member.', statusCode: response.statusCode);
+    }
+  }
+
   void close() => _http.close();
 }
