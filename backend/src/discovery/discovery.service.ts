@@ -127,13 +127,19 @@ export class DiscoveryService {
       update: { type: action as SwipeType },
     });
     if (action !== SwipeAction.LIKE) return { action, matched: false };
-    if (previousSwipe?.type !== 'LIKE') await this.notifications?.createForUser(
-      targetUserId,
-      NotificationType.LIKE,
-      'Someone likes your profile',
-      'A Covenant member has liked your profile.',
-      { memberId: userId },
-    );
+    if (previousSwipe?.type !== 'LIKE') {
+      try {
+        await this.notifications?.createForUser(
+          targetUserId,
+          NotificationType.LIKE,
+          'Someone likes your profile',
+          'A Covenant member has liked your profile.',
+          { memberId: userId },
+        );
+      } catch {
+        // A notification failure must not undo a persisted swipe.
+      }
+    }
     const reciprocal = await this.prisma.swipe.findUnique({
       where: { actorId_targetId: { actorId: targetUserId, targetId: userId } },
     });
@@ -145,7 +151,7 @@ export class DiscoveryService {
         create: { memberAId, memberBId },
         update: {},
       });
-      await Promise.all([
+      await Promise.allSettled([
         this.notifications?.createForUser(
           userId,
           NotificationType.MATCH,
