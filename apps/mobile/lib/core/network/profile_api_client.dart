@@ -81,5 +81,29 @@ class ProfileApiClient {
     });
   }
 
+  Future<void> savePreferences({
+    required int minimumAge,
+    required int maximumAge,
+    required String locationScope,
+    required bool allowLongDistance,
+    required List<String> denominations,
+    required List<String> faithValues,
+    required String relationshipIntent,
+    required String marriageTimeline,
+    required String churchImportance,
+  }) async {
+    await _put('preferences', {
+      'minimumAge': minimumAge,
+      'maximumAge': maximumAge,
+      'locationScope': locationScope,
+      'allowLongDistance': allowLongDistance,
+      'denominations': denominations,
+      'faithValues': faithValues,
+      'relationshipIntent': relationshipIntent,
+      'marriageTimeline': marriageTimeline,
+      'churchImportance': churchImportance,
+    });
+  }
+
   void close() => _http.close();
 }
