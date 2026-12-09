@@ -13,7 +13,9 @@
 {
   "email": "member@example.com",
   "password": "a-long-unique-password",
-  "dateOfBirth": "1994-06-15"
+  "dateOfBirth": "1994-06-15",
+  "termsAccepted": true,
+  "privacyAccepted": true
 }
 ```
 
@@ -27,6 +29,7 @@
 
 ## Security controls in this milestone
 - Registration rejects users younger than 18.
+- Registration requires explicit Terms and Privacy acceptance and records both acceptance timestamps and document versions.
 - Passwords are hashed with bcrypt (12 rounds).
 - OTPs are cryptographically random six-digit values, bcrypt-hashed at rest, expire, and have a configurable attempt limit.
 - OTP delivery uses SMTP; the service does not return or log OTP values.
