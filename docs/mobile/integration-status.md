@@ -24,6 +24,11 @@ This document distinguishes implemented mobile/backend integration from prototyp
 - Mutual likes create a server-side match; the Matches tab reads `GET /api/v1/matches`.
 - The backend applies adult, verification, reciprocal age/faith preference and block rules.
 
+### Account settings and blocking
+- Profile visibility, discovery pause, online status and read-receipt settings load from and save to the authenticated settings API.
+- Sign-out revokes the refresh session and clears credentials from secure storage.
+- Chat blocking and the blocked-members list use persistent block/unblock endpoints; discovery and messaging enforce blocks server-side.
+
 ### Messaging
 - Conversations load from `GET /api/v1/conversations`.
 - A conversation is opened from a mutual match through `POST /api/v1/conversations/from-match/:matchId`.
@@ -53,8 +58,8 @@ The backend also needs a production PostgreSQL database, applied Prisma migratio
 
 - Profile photo upload and private media storage.
 - Verify location-distance matching semantics and finish end-to-end tests for all preference filters.
-- Server-synchronised privacy/notification settings and account recovery.
-- Moderation report submission and end-to-end block controls across all client screens.
+- Account recovery, fully server-synchronised notification preferences and moderation report submission.
+- Moderation report submission and block controls from all entry points.
 - Push notifications and device-token registration.
 - Payment provider integration and subscription enforcement.
 - Voice/video calling provider and runtime permissions.
