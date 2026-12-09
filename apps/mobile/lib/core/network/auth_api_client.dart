@@ -89,5 +89,62 @@ class AuthApiClient {
     );
   }
 
+  Future<bool> restoreSession() async {
+    if (baseUrl.trim().isEmpty) return false;
+    final accessToken = await _sessionStore.readAccessToken();
+    final refreshToken = await _sessionStore.readRefreshToken();
+    if (accessToken == null || accessToken.isEmpty) return false;
+
+    Future<http.Response> current(String token) => _http.get(
+      Uri.parse(baseUrl).replace(
+        path: '${Uri.parse(baseUrl).path.replaceFirst(RegExp(r'/
+}
+), '')}/api/v1/auth/me',
+      ),
+      headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
+    );
+
+    try {
+      var response = await current(accessToken);
+      if (response.statusCode == 200) return true;
+      if (response.statusCode != 401 || refreshToken == null || refreshToken.isEmpty) {
+        await _sessionStore.clear();
+        return false;
+      }
+      final refreshed = await _post('refresh', {'refreshToken': refreshToken});
+      final nextAccess = refreshed['accessToken']?.toString() ?? '';
+      final nextRefresh = refreshed['refreshToken']?.toString() ?? '';
+      if (nextAccess.isEmpty || nextRefresh.isEmpty) {
+        await _sessionStore.clear();
+        return false;
+      }
+      await _sessionStore.saveSession(accessToken: nextAccess, refreshToken: nextRefresh);
+      response = await current(nextAccess);
+      if (response.statusCode == 200) return true;
+    } catch (_) {
+      // Preserve the stored session on transient network failures.
+      return false;
+    }
+    await _sessionStore.clear();
+    return false;
+  }
+
+  Future<void> logout() async {
+    final accessToken = await _sessionStore.readAccessToken();
+    final refreshToken = await _sessionStore.readRefreshToken();
+    if (accessToken != null && refreshToken != null && baseUrl.trim().isNotEmpty) {
+      try {
+        await _http.post(
+          _uri('logout'),
+          headers: {'Authorization': 'Bearer $accessToken', 'Content-Type': 'application/json'},
+          body: jsonEncode({'refreshToken': refreshToken}),
+        );
+      } catch (_) {
+        // Local credentials are still cleared if the server cannot be reached.
+      }
+    }
+    await _sessionStore.clear();
+  }
+
   void close() => _http.close();
 }
