@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
 import '../../../core/network/auth_api_client.dart';
+import '../../../core/network/messaging_api_client.dart';
+import '../../../core/network/profile_api_client.dart';
 import '../../../core/storage/covenant_session_store.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -17,7 +19,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _allowReadReceipts = true;
   bool _darkMode = false;
   bool _discoverable = true;
-  final List<String> _blockedUsers = [];
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _session = CovenantSessionStore();
 
   void _message(String text) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -226,24 +229,103 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _showBlockedMembers() {
     showModalBottomSheet<void>(
       context: context,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: _blockedUsers.isEmpty
-            ? const Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.block, size: 38, color: CovenantColors.gold),
-                SizedBox(height: 12),
-                Text('No blocked members', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                SizedBox(height: 8),
-                Text('Members you block will appear here. Blocking is currently a local prototype action.', textAlign: TextAlign.center),
-              ])
-            : Column(mainAxisSize: MainAxisSize.min, children: _blockedUsers.map((name) => ListTile(
-                title: Text(name),
-                trailing: TextButton(onPressed: () => setState(() => _blockedUsers.remove(name)), child: const Text('Unblock')),
-              )).toList(),
-        ),
-      ),
-      ),
+      isScrollControlled: true,
+      builder: (_) => _BlockedMembersSheet(baseUrl: _apiBaseUrl, sessionStore: _session),
     );
   }
+}
+
+
+class _BlockedMembersSheet extends StatefulWidget {
+  const _BlockedMembersSheet({required this.baseUrl, required this.sessionStore});
+  final String baseUrl;
+  final CovenantSessionStore sessionStore;
+
+  @override
+  State<_BlockedMembersSheet> createState() => _BlockedMembersSheetState();
+}
+
+class _BlockedMembersSheetState extends State<_BlockedMembersSheet> {
+  List<Map<String, dynamic>> _members = [];
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.baseUrl.isNotEmpty) _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final rows = await ProfileApiClient(
+        baseUrl: widget.baseUrl,
+        sessionStore: widget.sessionStore,
+      ).getBlockedMembers();
+      if (mounted) setState(() => _members = rows);
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not load blocked members.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _unblock(String userId) async {
+    try {
+      await ProfileApiClient(
+        baseUrl: widget.baseUrl,
+        sessionStore: widget.sessionStore,
+      ).unblockMember(userId);
+      if (mounted) {
+        setState(() => _members.removeWhere((member) => member['blockedId'] == userId));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Member unblocked.')));
+      }
+    } on CovenantApiException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not unblock this member.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(_error!, textAlign: TextAlign.center),
+                  TextButton(onPressed: _load, child: const Text('Retry')),
+                ])
+              : _members.isEmpty
+                  ? const Column(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.block, size: 38, color: CovenantColors.gold),
+                      SizedBox(height: 12),
+                      Text('No blocked members', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                      SizedBox(height: 8),
+                      Text('Members you block will appear here.', textAlign: TextAlign.center),
+                    ])
+                  : ListView(
+                      shrinkWrap: true,
+                      children: _members.map((member) {
+                        final id = member['blockedId']?.toString() ?? '';
+                        final blocked = member['blocked'] as Map<String, dynamic>? ?? {};
+                        final profile = blocked['profile'] as Map<String, dynamic>? ?? {};
+                        final name = profile['fullName']?.toString() ?? 'Covenant member';
+                        final city = profile['city']?.toString() ?? '';
+                        return ListTile(
+                          title: Text(name),
+                          subtitle: Text(city.isEmpty ? 'Member ID: $id' : city),
+                          trailing: TextButton(onPressed: () => _unblock(id), child: const Text('Unblock')),
+                        );
+                      }).toList(),
+                    ),
+    ),
+  );
 }
