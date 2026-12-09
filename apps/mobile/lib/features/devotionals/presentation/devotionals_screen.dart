@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../app/app_theme.dart';
+import '../../../app/app_theme.dart';
 
 class CovenantDevotional {
  const CovenantDevotional({required this.title,required this.verse,required this.reference,required this.reading,required this.reflection,required this.prayer});
