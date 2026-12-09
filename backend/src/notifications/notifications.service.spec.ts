@@ -10,6 +10,10 @@ describe('NotificationsService', () => {
   beforeEach(() => {
     prisma = {
       userSettings: { findUnique: jest.fn().mockResolvedValue(null) },
+      devicePushToken: {
+        upsert: jest.fn().mockResolvedValue({ id: 'push-token-1', enabled: true }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       userNotification: {
         create: jest.fn().mockResolvedValue({ id: 'notification-1' }),
         findMany: jest.fn().mockResolvedValue([]),
@@ -19,6 +23,23 @@ describe('NotificationsService', () => {
       },
     };
     service = new NotificationsService(prisma as PrismaService);
+  });
+
+  it('registers an Android push token and reassigns it to the authenticated member', async () => {
+    await service.registerPushToken('user-1', '  a-valid-device-push-token-value  ');
+    expect(prisma.devicePushToken.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      where: { token: 'a-valid-device-push-token-value' },
+      create: expect.objectContaining({ userId: 'user-1', platform: 'ANDROID', enabled: true }),
+      update: expect.objectContaining({ userId: 'user-1', enabled: true }),
+    }));
+  });
+
+  it('unregisters only the requesting member device token', async () => {
+    await service.unregisterPushToken('user-1', 'device-token-value');
+    expect(prisma.devicePushToken.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'user-1', token: 'device-token-value', enabled: true },
+      data: { enabled: false },
+    });
   });
 
   it('stores a match notification when the preference is enabled by default', async () => {
