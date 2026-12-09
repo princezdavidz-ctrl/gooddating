@@ -1,9 +1,14 @@
-import { ForbiddenException, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, BadRequestException, Optional } from '@nestjs/common';
+import { NotificationType } from '@prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class MessagingService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly notifications?: NotificationsService,
+  ) {}
 
   private async assertActiveMember(userId: string): Promise<void> {
     const user = await this.prisma.user.findUnique({
@@ -106,6 +111,14 @@ export class MessagingService {
       await tx.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
       return created;
     });
+    const recipientId = conversation.memberAId === userId ? conversation.memberBId : conversation.memberAId;
+    await this.notifications?.createForUser(
+      recipientId,
+      NotificationType.MESSAGE,
+      'New message',
+      normalized.length > 120 ? normalized.slice(0, 117) + '…' : normalized,
+      { conversationId: conversation.id },
+    );
     return message;
   }
 
