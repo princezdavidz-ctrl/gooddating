@@ -15,7 +15,6 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow> {
   final _name = TextEditingController();
   final _city = TextEditingController();
   final _bio = TextEditingController();
-  DateTime? _dob;
   String? _gender;
   String _denomination = 'Non-denominational';
   String _attendance = 'Weekly';
@@ -36,14 +35,6 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow> {
     'Forgiveness', 'Family', 'Church community',
   ];
 
-  int? get age {
-    if (_dob == null) return null;
-    final now = DateTime.now();
-    var result = now.year - _dob!.year;
-    if (now.month < _dob!.month || (now.month == _dob!.month && now.day < _dob!.day)) result--;
-    return result;
-  }
-
   @override
   void dispose() {
     _name.dispose();
@@ -52,31 +43,9 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow> {
     super.dispose();
   }
 
-  Future<void> _pickDob() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(now.year - 25, now.month, now.day),
-      firstDate: DateTime(1900),
-      lastDate: now,
-      helpText: 'Select your date of birth',
-    );
-    if (picked != null) setState(() => _dob = picked);
-  }
-
   Future<void> _continue() async {
-    if (_step == 0) {
-      if (age == null) {
-        _notice('Please select your date of birth.');
-        return;
-      }
-      if (age! < 18) {
-        _notice('Covenant is only available to adults aged 18 and above.');
-        return;
-      }
-    }
-    if (_step == 1 && !_formKey.currentState!.validate()) return;
-    if (_step < 3) {
+    if (_step == 0 && !_formKey.currentState!.validate()) return;
+    if (_step < 2) {
       setState(() => _step++);
       return;
     }
@@ -127,9 +96,8 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow> {
 
   @override
   Widget build(BuildContext context) {
-    const titles = ['A safe space for adults', 'Tell us about yourself', 'Your Christian faith', 'A photo helps you shine'];
+    const titles = ['Tell us about yourself', 'Your Christian faith', 'A photo helps you shine'];
     const descriptions = [
-      'Covenant is designed exclusively for people aged 18 and above.',
       'Share a few details to introduce yourself to the community.',
       'Every Christian tradition is welcome. Tell us what matters to you.',
       'Choose a clear, recent photo where people can see you.',
@@ -148,7 +116,7 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow> {
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-            child: Row(children: List.generate(4, (i) => Expanded(
+            child: Row(children: List.generate(3, (i) => Expanded(
               child: Container(
                 height: 4,
                 margin: const EdgeInsets.only(right: 6),
@@ -182,50 +150,13 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow> {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
             child: ElevatedButton(
               onPressed: _saving ? null : _continue,
-              child: Text(_saving ? 'Saving profile…' : (_step == 3 ? 'Save profile and continue' : 'Continue')),
+              child: Text(_saving ? 'Saving profile…' : (_step == 2 ? 'Save profile and continue' : 'Continue')),
             ),
           ),
         ]),
       ),
     );
   }
-
-  Widget _adultPage() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(color: CovenantColors.blush, borderRadius: BorderRadius.circular(22)),
-      child: const Column(children: [
-        Icon(Icons.shield_outlined, color: CovenantColors.burgundy, size: 54),
-        SizedBox(height: 12),
-        Text('Your safety matters', style: TextStyle(color: CovenantColors.burgundyDark, fontSize: 20, fontWeight: FontWeight.bold)),
-        SizedBox(height: 8),
-        Text('You must be at least 18 years old to create a Covenant account.',
-          textAlign: TextAlign.center, style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', height: 1.5)),
-      ]),
-    ),
-    const SizedBox(height: 24),
-    const Text('Date of birth', style: TextStyle(fontWeight: FontWeight.bold)),
-    const SizedBox(height: 8),
-    OutlinedButton.icon(
-      onPressed: _pickDob,
-      icon: const Icon(Icons.calendar_month, color: CovenantColors.burgundy),
-      label: Text(_dob == null ? 'Select date of birth' : _dob!.day.toString() + '/' + _dob!.month.toString() + '/' + _dob!.year.toString()),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: CovenantColors.ink,
-        padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 14),
-        side: const BorderSide(color: CovenantColors.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      ),
-    ),
-    if (age != null) ...[
-      const SizedBox(height: 10),
-      Text(age! >= 18 ? 'Age confirmed: ' + age.toString() : 'You must be 18 or older.',
-        style: TextStyle(color: age! >= 18 ? Colors.green.shade700 : CovenantColors.burgundy, fontFamily: 'Arial')),
-    ],
-    const SizedBox(height: 18),
-    const Text('Your date of birth is used for age eligibility and is not displayed on your public profile.',
-      style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', fontSize: 12, height: 1.5)),
-  ]);
 
   Widget _personalPage() => Form(
     key: _formKey,
