@@ -1,92 +1,83 @@
 # Covenant
 
-Christian dating and marriage platform for adults across Christian denominations. Android-only Flutter mobile application.
+Christian dating and marriage platform for adults across Christian denominations. The mobile application targets Android only.
 
-## Product constraints
+## Product principles
+
 - Serious relationships and marriage are the primary purpose.
-- Matching uses faith compatibility, mutual preferences, and mutual likes.
-- Privacy, consent, adult eligibility (18+), verification, blocking, and reporting are foundational.
-- **No AI features, AI assistant, AI matching, AI SDKs, or AI API integrations are included.**
-
-## Mobile implementation
-The Flutter application lives in `apps/mobile`.
-- Flutter/Dart with Material 3.
-- Ivory, burgundy and gold design system.
-- Implemented screens: splash, welcome, onboarding, sign-in, registration, OTP prototype, adult eligibility, personal details, Christian identity, profile-photo guidance, partner preferences, the signed-in home dashboard, five-tab bottom navigation, profile discovery, full profile details, local like/pass interactions, deterministic mutual-like matching rules, mutual-match list/detail UI, conversation list, local chat prototype, message status model, block/report prototype controls, call-history and call-setup placeholders, and Safety Centre.
-- Authentication actions are UI placeholders until the backend authentication service is implemented.
+- Faith compatibility and mutual likes determine matching; matching is deterministic.
+- Adults aged 18 and above only.
+- Privacy, consent, verification, blocking and reporting are foundational.
+- **No AI features, AI assistant, AI matching, AI SDKs or AI API integrations are included.**
 
 ## Repository layout
-- `apps/mobile`: Flutter client, Android project, assets, feature-first Dart source, tests.
-- `backend`: planned NestJS modular API, Prisma schema/migrations, API tests.
-- `admin`: future web administration application.
-- `docs`: architecture, API, product, and security documentation.
 
-## Flutter features
-`authentication`, `onboarding`, `profiles`, `faith`, `discovery`, `matching`, `messaging`, `calls`, `devotionals`, `subscriptions`, `notifications`, `safety`, and `settings`.
+- `apps/mobile` — Flutter Android application and widget/unit tests.
+- `backend` — NestJS REST/WebSocket API, Prisma schema and migrations.
+- `docs` — product, API, security and mobile integration documentation.
+- `admin` — future administration application.
 
-## Backend modules
-`auth`, `users`, `profiles`, `faith`, `preferences`, `discovery`, `likes`, `matches`, `messaging`, `calls`, `devotionals`, `subscriptions`, `payments`, `notifications`, and `safety`.
+## Implemented
 
-## Planned backend stack
-NestJS, Node.js, PostgreSQL, Prisma, REST APIs, WebSockets, and background jobs.
+### Mobile
+- Ivory, burgundy and gold Material 3 design system.
+- Splash, welcome, onboarding, registration, sign-in and OTP screens.
+- Adult eligibility enforced during registration.
+- Secure access/refresh token storage and session restoration.
+- Persistent personal profile, Christian faith identity and partner preferences.
+- Discover profiles, deterministic likes/passes and mutual matches.
+- Conversations, message history and Socket.IO message events.
+- Dashboard, bottom navigation, devotional, subscription, notifications, safety, settings and call UI foundations.
 
-The mobile UI is being implemented in milestones. Production authentication, persistence, APIs, payments, mutual-match creation, message delivery, attachments, notifications, calling transport, device permissions and server-enforced safety actions are not yet connected. Chat messages entered in the current prototype remain in local memory only.
+### Backend
+- NestJS API with PostgreSQL and Prisma.
+- Email registration/login with OTP verification, JWT access tokens, refresh-token rotation and protected account identity.
+- Profile, faith, preference, settings and block endpoints.
+- Verified-adult discovery, reciprocal preference filtering, persistent swipes and mutual-match creation.
+- Match-authorized persistent conversations, paginated messages, Socket.IO events, delivery receipts and privacy-aware read receipts.
+- CI workflows for backend migrations/tests/build and Flutter analysis/tests.
 
+## Mobile API configuration
 
-## Notifications
+Set the deployed backend origin at build time. Do not append `/api/v1`:
 
-Notification inbox UI with category filters, read states, and prototype settings. Push delivery and persistence are not connected. See `docs/product/notifications.md`.
+```bash
+cd apps/mobile
+flutter pub get
+flutter run --dart-define=COVENANT_API_BASE_URL=https://YOUR-COVENANT-API-HOST
+```
 
+For a signed Android release build, configure the release signing credentials and run:
 
-## Devotionals
+```bash
+flutter build apk --release --dart-define=COVENANT_API_BASE_URL=https://YOUR-COVENANT-API-HOST
+```
 
-Daily readings, reflection prompts, prayer and session-local journaling/bookmarks. See `docs/product/devotionals.md`.
+The placeholder host must be replaced with the actual deployed API origin. The repository work does not itself deploy the API or provision production secrets.
 
-## Platform scope
+## Remaining before public release
 
-Covenant supports Android only. iOS is not in scope.
+- Configure and deploy production PostgreSQL and NestJS API, SMTP OTP delivery and strong secrets.
+- Add profile photo upload and private media storage.
+- Persist every partner preference shown in the UI, including distance and education.
+- Complete server-synchronised privacy settings, logout, account recovery and account deletion.
+- Complete report submission, moderation tools and block controls across all screens.
+- Add push notifications and device-token registration.
+- Integrate payment provider and enforce subscription entitlements.
+- Integrate secure voice/video calling and runtime permissions.
+- Record versioned legal consent and finalize privacy/data-retention workflows.
+- Run full end-to-end/security tests against a deployed API with two real accounts.
+- Produce a signed Android release and complete Google Play preparation.
 
+## Documentation
 
-## Membership
+- `docs/mobile/integration-status.md` — current connected mobile features and limitations.
+- `docs/mobile/messaging-transport.md` — messaging transport setup.
+- `docs/api/messaging.md` — messaging API.
+- `docs/api/profiles-faith-preferences.md` — profile and preference API.
+- `docs/api/discovery-and-matching.md` — discovery and matching API.
+- `docs/security/authentication-and-otp.md` — authentication and OTP design.
 
-Prototype Free and Covenant Plus tiers, plan selection and billing history UI. Pricing is illustrative; payment is not connected. See `docs/product/subscriptions.md`.
+## Important status note
 
-
-## Settings and account management
-
-Privacy/discovery controls, password-change form, blocked-members view, app preferences, sign-out confirmation and account-deletion warning UI. These are prototype interactions; account security, persistence and server enforcement are not connected. See `docs/product/settings-and-account.md`.
-
-
-## Backend foundation
-
-A NestJS API foundation now lives in `backend/`, with PostgreSQL/Prisma data models for adult accounts, profiles, faith identity, partner preferences, privacy settings, OTP challenges, refresh sessions and blocks. Health and database-readiness endpoints are included. Authentication flows and production database migrations are not yet implemented. See `backend/README.md`.
-
-
-## Authentication API
-
-Email registration and login with OTP verification, bcrypt password/OTP hashing, JWT access tokens, single-use refresh-token rotation, protected account endpoint and logout revocation are implemented in `backend/src/auth/`. SMTP credentials and separate JWT secrets must be configured. SMS verification, account recovery, distributed rate limiting and production security validation remain outstanding. See `docs/security/authentication-and-otp.md`.
-
-
-## Profiles, faith and preferences API
-
-Protected profile, Christian faith identity, partner preferences, privacy settings and blocked-member endpoints are implemented in `backend/src/profiles/`. The API derives the account from the access token and exposes profile completion status. Profile-photo upload awaits a configured private media-storage provider. See `docs/api/profiles-faith-preferences.md`.
-
-
-## Discovery and matching API
-
-A protected, deterministic discovery API now filters for verified adults with completed profiles, applies reciprocal age and faith preferences, excludes blocked and previously swiped members, records LIKE/PASS actions and creates a match only after mutual likes. See `docs/api/discovery-and-matching.md`. The Prisma Swipe and Match models require a generated client and database migration before deployment.
-
-
-## Calls and safety
-
-Call history and call setup preview screens, plus the Safety Centre guidance, are implemented. Automated widget coverage has been added for these screens. Voice/video transport, runtime device permissions, reporting submission and server-enforced blocking are not connected. See `docs/product/calls-and-safety.md`.
-
-
-## Persistent messaging backend
-
-The NestJS API now includes mutual-match-authorized one-to-one conversations, persistent PostgreSQL messages, paginated message history, Socket.IO message delivery, delivery acknowledgements and read receipts that respect each recipient's read-receipt privacy setting. Blocks disable access to the conversation. Apply the new Prisma migration and generate the Prisma client before running the backend. The Flutter messaging screens still need to be connected to these endpoints. See `docs/api/messaging.md`.
-
-
-## Flutter messaging transport foundation
-
-The Android client now includes secure access-token storage, an authenticated REST client for conversations/messages/read acknowledgements, and a Socket.IO client for live messaging events. The Flutter authentication screens are still prototypes and do not yet persist a real backend-issued session, so the messaging UI is not yet connected to live data. Configure the backend HTTPS origin through `COVENANT_API_BASE_URL` when wiring the real authentication response. See `docs/mobile/messaging-transport.md`.
+Some secondary screens still contain prototype-only interactions. A CI pass validates code and tests in GitHub Actions; it does not prove production deployment, payment settlement, push delivery or live service availability.
