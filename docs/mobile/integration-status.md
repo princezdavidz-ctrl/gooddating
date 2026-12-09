@@ -28,7 +28,8 @@ This document distinguishes implemented mobile/backend integration from prototyp
 ### Account settings and blocking
 - Profile visibility, discovery pause, online status and read-receipt settings load from and save to the authenticated settings API.
 - Sign-out revokes the refresh session and clears credentials from secure storage.
-- Likes, matches and message notification preferences synchronize with the account settings API; push delivery is not active yet.
+- Likes, matches and message notification preferences synchronize with the account settings API.
+- Persistent in-app notifications are created for mutual matches and new messages; the inbox loads and marks them read through the API.
 - Chat blocking and the blocked-members list use persistent block/unblock endpoints; discovery and messaging enforce blocks server-side.
 - Chat report submission is connected to the authenticated safety-report API; report history is available through the backend.
 
@@ -63,7 +64,7 @@ The backend also needs a production PostgreSQL database, applied Prisma migratio
 - Implement radius-based distance filtering once verified member coordinates are collected, and add member education fields before enabling education filters.
 - Password/account recovery and email-change verification.
 - Automatic access-token refresh during an active session after a 401 response.
-- Push notification delivery and an administrator moderation queue/workflow.
+- Push notification delivery, device-token registration and an administrator moderation queue/workflow.
 - Moderation review, evidence handling, escalation and appeal workflows.
 - Push notifications and device-token registration.
 - Payment provider integration and subscription enforcement.
