@@ -689,8 +689,121 @@ class _PasswordResetConfirmScreenState extends State<PasswordResetConfirmScreen>
   }
 
   Future<void> _submit() async {
-    if (!RegExp(r'^\d{6}
+    if (!RegExp(r'^\d{6}$').hasMatch(_code.text.trim())) {
+      setState(() => _error = 'Enter the six-digit reset code.');
+      return;
+    }
+    if (_password.text.length < 10 || _password.text != _confirm.text) {
+      setState(() => _error = 'Enter matching passwords with at least 10 characters.');
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      await AuthApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).confirmPasswordReset(
+        challengeId: _challengeId,
+        code: _code.text,
+        newPassword: _password.text,
+      );
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const SignInScreen()),
+        (route) => false,
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password reset. Sign in with your new password.')),
+      );
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not reset your password. Please try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _resend() async {
+    setState(() { _resending = true; _error = null; _notice = null; });
+    try {
+      final result = await AuthApiClient(
+        baseUrl: _apiBaseUrl,
+        sessionStore: _session,
+      ).resendOtp(_challengeId);
+      if (mounted) {
+        setState(() {
+          _challengeId = result['challengeId']?.toString() ?? _challengeId;
+          _notice = 'If the account exists, a new reset code has been sent.';
+        });
+      }
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not resend the reset code.');
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _AuthScaffold(
+    title: 'Choose a new password',
+    subtitle: 'Enter the reset code sent to ' + widget.email + ' and choose a new password.',
+    children: [
+      TextField(
+        controller: _code,
+        keyboardType: TextInputType.number,
+        maxLength: 6,
+        decoration: const InputDecoration(labelText: '6-digit reset code', counterText: ''),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _password,
+        obscureText: true,
+        decoration: const InputDecoration(labelText: 'New password (at least 10 characters)'),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _confirm,
+        obscureText: true,
+        decoration: const InputDecoration(labelText: 'Confirm new password'),
+      ),
+      if (_error != null) ...[
+        const SizedBox(height: 12),
+        Text(_error!, style: const TextStyle(color: CovenantColors.burgundy)),
+      ],
+      if (_notice != null) ...[
+        const SizedBox(height: 8),
+        Text(_notice!, style: const TextStyle(color: CovenantColors.gold)),
+      ],
+      const SizedBox(height: 18),
+      ElevatedButton(
+        onPressed: _loading ? null : _submit,
+        child: Text(_loading ? 'Updating password…' : 'Update password'),
+      ),
+      TextButton(
+        onPressed: _resending || _loading ? null : _resend,
+        child: Text(_resending ? 'Sending…' : 'Resend reset code'),
+      ),
+    ],
+  );
+}
+
+class _FlowScaffold extends StatelessWidget {
   const _FlowScaffold({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Padding(padding: const EdgeInsets.fromLTRB(24, 12, 24, 24), child: child),
+    ),
+  );
+}
+
+({required this.child});
   final Widget child;
 
   @override
