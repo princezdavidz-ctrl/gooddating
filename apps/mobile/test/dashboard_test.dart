@@ -8,7 +8,7 @@ void main() {
     expect(find.text('Welcome to Covenant'), findsOneWidget);
     expect(find.text('Your activity'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('Home')), findsOneWidget);
     expect(find.text('Discover'), findsOneWidget);
     expect(find.text('Matches'), findsOneWidget);
     expect(find.text('Messages'), findsOneWidget);
