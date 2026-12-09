@@ -124,6 +124,13 @@ export class DiscoveryService {
       update: { type: action as SwipeType },
     });
     if (action !== SwipeAction.LIKE) return { action, matched: false };
+    await this.notifications?.createForUser(
+      targetUserId,
+      NotificationType.LIKE,
+      'Someone likes your profile',
+      'A Covenant member has liked your profile.',
+      { memberId: userId },
+    );
     const reciprocal = await this.prisma.swipe.findUnique({
       where: { actorId_targetId: { actorId: targetUserId, targetId: userId } },
     });
