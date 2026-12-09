@@ -73,6 +73,8 @@ class _CovenantSessionGateState extends State<CovenantSessionGate> {
         ),
       );
     }
-    return _signedIn! ? const CovenantDashboard() : const SplashScreen();
+    return _signedIn!
+        ? CovenantDashboard(onSignedOut: () => setState(() => _signedIn = false))
+        : const SplashScreen();
   }
 }
