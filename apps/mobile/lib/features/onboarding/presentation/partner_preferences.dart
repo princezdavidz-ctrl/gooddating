@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
+import '../../../core/network/messaging_api_client.dart';
+import '../../../core/network/profile_api_client.dart';
+import '../../../core/storage/covenant_session_store.dart';
 import '../../dashboard/presentation/covenant_dashboard.dart';
 
 class PartnerPreferencesFlow extends StatefulWidget {
@@ -20,6 +23,10 @@ class _PartnerPreferencesFlowState extends State<PartnerPreferencesFlow> {
   final Set<String> _denominations = {'Any Christian denomination'};
   final Set<String> _faithValues = {'Prayer', 'Honesty', 'Family'};
   bool _openToLongDistance = false;
+  bool _saving = false;
+  String? _saveError;
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _session = CovenantSessionStore();
 
   static const _denominationOptions = [
     'Any Christian denomination', 'Anglican', 'Baptist', 'Catholic',
@@ -48,6 +55,45 @@ class _PartnerPreferencesFlowState extends State<PartnerPreferencesFlow> {
         selected.add(value);
       }
     });
+  }
+
+  Future<void> _savePreferences() async {
+    setState(() { _saving = true; _saveError = null; });
+    try {
+      final locationScope = switch (_location) {
+        'My current city' => 'CITY',
+        'Within my country' => 'COUNTRY',
+        _ => 'GLOBAL',
+      };
+      final selectedDenominations = _denominations.contains('Any Christian denomination')
+          ? <String>[]
+          : _denominations.toList();
+      final relationshipIntent = _relationshipIntent == 'Marriage' ? 'MARRIAGE' : 'LONG_TERM';
+      final api = ProfileApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+      await api.savePreferences(
+        minimumAge: _ageRange.start.round(),
+        maximumAge: _ageRange.end.round(),
+        locationScope: locationScope,
+        allowLongDistance: _openToLongDistance,
+        denominations: selectedDenominations,
+        faithValues: _faithValues.toList(),
+        relationshipIntent: relationshipIntent,
+        marriageTimeline: _marriageTimeline,
+        churchImportance: _churchLife,
+      );
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const CovenantDashboard()),
+        (route) => false,
+      );
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _saveError = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _saveError = 'Could not save preferences. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -185,11 +231,15 @@ class _PartnerPreferencesFlowState extends State<PartnerPreferencesFlow> {
                 ],
               ),
             ),
+            if (_saveError != null) Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Text(_saveError!, style: const TextStyle(color: CovenantColors.burgundy)),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 8, 22, 18),
               child: ElevatedButton(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PreferencesCompleteScreen())),
-                child: const Text('Save preferences'),
+                onPressed: _saving ? null : _savePreferences,
+                child: Text(_saving ? 'Saving preferences…' : 'Save preferences'),
               ),
             ),
           ],
