@@ -37,6 +37,7 @@ Christian dating and marriage platform for adults across Christian denominations
 - Match-authorized persistent conversations, paginated messages, Socket.IO events, delivery receipts and privacy-aware read receipts.
 - Authenticated member safety-report submission and report history.
 - Persistent in-app notifications for mutual matches and new messages, with per-account preferences and read state.
+- Authenticated Android push-token registration and revocation endpoints; actual FCM delivery remains pending Firebase configuration.
 - CI workflows for backend migrations/tests/build and Flutter analysis/tests.
 
 ## Mobile API configuration
@@ -64,7 +65,7 @@ The placeholder host must be replaced with the actual deployed API origin. The r
 - Persist every partner preference shown in the UI, including distance and education.
 - Complete server-synchronised privacy settings, logout, account recovery and account deletion.
 - Build the administrator moderation queue, review workflows, evidence handling and appeals.
-- Add push notifications and device-token registration.
+- Configure Firebase Messaging in the Android app and Firebase Admin delivery in the backend; token registration/revocation endpoints are implemented, but push delivery is not yet active.
 - Integrate payment provider and enforce subscription entitlements.
 - Integrate secure voice/video calling and runtime permissions.
 - Record versioned legal consent and finalize privacy/data-retention workflows.
