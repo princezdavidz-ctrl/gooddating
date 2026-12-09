@@ -54,4 +54,4 @@ OTP verification request
 Set `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` to different, high-entropy secrets of at least 32 characters. Configure SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD and SMTP_FROM. Never commit real secrets.
 
 ## Operational caveats
-Email OTP delivery requires working SMTP credentials. Phone/SMS OTP is not implemented. Add distributed rate limiting, abuse monitoring, account recovery, email-change verification, device/session management, security audit logging and penetration testing before production. Authentication has not been run against a live PostgreSQL instance in this repository change.
+Email OTP delivery requires working SMTP credentials. Phone/SMS OTP is not implemented. Add distributed rate limiting, abuse monitoring, email-change verification, device/session management, security audit logging and penetration testing before production. Authentication has not been run against a live PostgreSQL instance in this repository change.
