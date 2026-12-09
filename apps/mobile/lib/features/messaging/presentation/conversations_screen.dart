@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
 import '../../../core/network/messaging_api_client.dart';
 import '../../../core/network/messaging_socket_client.dart';
+import '../../../core/network/profile_api_client.dart';
 import '../../../core/storage/covenant_session_store.dart';
 import '../../discovery/presentation/discovery_screen.dart';
 
@@ -320,10 +321,42 @@ class _ChatScreenState extends State<ChatScreen> {
     await showModalBottomSheet<void>(context: context, backgroundColor: CovenantColors.ivory,
       builder: (sheetContext) => SafeArea(child: Wrap(children: [
         ListTile(leading: const Icon(Icons.block, color: CovenantColors.burgundy), title: const Text('Block member'),
-          onTap: () { Navigator.pop(sheetContext); _confirmSafety('Block member', 'Blocking controls will be connected to your account safety settings.'); }),
+          onTap: () { Navigator.pop(sheetContext); _blockMember(); }),
         ListTile(leading: const Icon(Icons.flag_outlined, color: CovenantColors.burgundy), title: const Text('Report member'),
           onTap: () { Navigator.pop(sheetContext); _reportMember(); }),
       ])));
+  }
+
+  Future<void> _blockMember() async {
+    if (!_remote) {
+      await _confirmSafety('Block member', 'Blocking is available when this conversation is connected to your account.');
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Block this member?'),
+        content: const Text('They will no longer appear in discovery or be able to message you through this match.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Block member')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final api = ProfileApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+      await api.blockMember(widget.conversation.member.id, reason: 'Blocked from conversation');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Member blocked.')));
+      Navigator.pop(context);
+    } on CovenantApiException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not block this member. Please try again.')),
+      );
+    }
   }
 
   Future<void> _confirmSafety(String title, String message) async {
