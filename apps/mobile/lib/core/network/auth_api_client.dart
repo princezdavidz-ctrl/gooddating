@@ -72,6 +72,10 @@ class AuthApiClient {
     });
   }
 
+  Future<Map<String, dynamic>> resendOtp(String challengeId) {
+    return _post('resend-otp', {'challengeId': challengeId});
+  }
+
   Future<void> verifyOtp({
     required String challengeId,
     required String code,
