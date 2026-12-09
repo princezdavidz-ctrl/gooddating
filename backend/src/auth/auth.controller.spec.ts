@@ -23,7 +23,7 @@ describe('AuthController', () => {
   });
 
   it('forwards registration requests', async () => {
-    const dto = { email: 'member@example.com', password: 'secure-password', dateOfBirth: '1990-01-01' };
+    const dto = { email: 'member@example.com', password: 'secure-password', dateOfBirth: '1990-01-01', termsAccepted: true, privacyAccepted: true };
     auth.register.mockResolvedValue({ challengeId: 'challenge' });
     await expect(controller.register(dto)).resolves.toEqual({ challengeId: 'challenge' });
     expect(auth.register).toHaveBeenCalledWith(dto);
