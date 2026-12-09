@@ -192,6 +192,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _socket!.on('message:delivered', _handleDelivered);
       _socket!.on('message:read', _handleRead);
       await _socket!.connect();
+      _socket!.on('connect', (_) => _socket!.joinConversation(widget.conversation.id));
       _socket!.joinConversation(widget.conversation.id);
       _socket!.markDelivered(widget.conversation.id);
       _socket!.markRead(widget.conversation.id);
