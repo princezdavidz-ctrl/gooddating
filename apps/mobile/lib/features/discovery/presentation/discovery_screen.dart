@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_theme.dart';
+import '../../../core/network/discovery_api_client.dart';
+import '../../../core/network/messaging_api_client.dart';
+import '../../../core/storage/covenant_session_store.dart';
 
 @immutable
 class CovenantMemberProfile {
@@ -64,11 +67,89 @@ class DiscoveryScreen extends StatefulWidget {
 class _DiscoveryScreenState extends State<DiscoveryScreen> {
   final Set<String> _liked = {};
   final Set<String> _passed = {};
+  final _session = CovenantSessionStore();
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  List<CovenantMemberProfile> _remoteProfiles = [];
+  bool _loading = false;
+  String? _loadError;
   int _minimumAge = 18;
   int _maximumAge = 80;
   String _denomination = 'Any denomination';
 
-  List<CovenantMemberProfile> get _visibleProfiles => widget.profiles.where((profile) =>
+  bool get _remoteMode => widget.profiles.isEmpty && _apiBaseUrl.isNotEmpty;
+  List<CovenantMemberProfile> get _allProfiles =>
+      widget.profiles.isNotEmpty ? widget.profiles : _remoteProfiles;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_remoteMode) _loadProfiles();
+  }
+
+  CovenantMemberProfile _fromJson(Map<String, dynamic> item) {
+    final profile = item['profile'] as Map<String, dynamic>? ?? {};
+    final faith = item['faithProfile'] as Map<String, dynamic>? ?? {};
+    final fullName = profile['fullName']?.toString().trim() ?? 'Covenant member';
+    final firstName = fullName.split(RegExp(r'\\s+')).first;
+    return CovenantMemberProfile(
+      id: item['id']?.toString() ?? '',
+      firstName: firstName,
+      age: (item['age'] as num?)?.toInt() ?? 18,
+      city: profile['city']?.toString() ?? '',
+      denomination: faith['denomination']?.toString() ?? 'Christian',
+      bio: profile['bio']?.toString() ?? '',
+      faithValues: (faith['faithValues'] as List<dynamic>? ?? []).map((v) => v.toString()).toList(),
+      churchAttendance: faith['churchAttendance']?.toString() ?? 'Not specified',
+      photoUrl: profile['photoUrl']?.toString(),
+    );
+  }
+
+  Future<void> _loadProfiles() async {
+    setState(() { _loading = true; _loadError = null; });
+    try {
+      final rows = await DiscoveryApiClient(baseUrl: _apiBaseUrl, sessionStore: _session).getProfiles();
+      if (!mounted) return;
+      setState(() => _remoteProfiles = rows.map(_fromJson).toList());
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _loadError = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _loadError = 'Could not load profiles. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _swipe(CovenantMemberProfile profile, String action) async {
+    if (_remoteMode) {
+      try {
+        final result = await DiscoveryApiClient(baseUrl: _apiBaseUrl, sessionStore: _session)
+            .swipe(targetUserId: profile.id, action: action);
+        if (!mounted) return;
+        setState(() {
+          if (action == 'LIKE') _liked.add(profile.id);
+          if (action == 'PASS') _passed.add(profile.id);
+        });
+        if (result['matched'] == true && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('It’s a mutual match! Open Matches to connect.')),
+          );
+        }
+      } on CovenantApiException catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      } catch (_) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Your action could not be saved. Please try again.')),
+        );
+      }
+      return;
+    }
+    setState(() {
+      if (action == 'LIKE') _liked.add(profile.id);
+      if (action == 'PASS') _passed.add(profile.id);
+    });
+  }
+
+  List<CovenantMemberProfile> get _visibleProfiles => _allProfiles.where((profile) =>
     !_liked.contains(profile.id) &&
     !_passed.contains(profile.id) &&
     profile.age >= _minimumAge &&
@@ -79,6 +160,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   @override
   Widget build(BuildContext context) {
     final profiles = _visibleProfiles;
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loadError != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_loadError!, textAlign: TextAlign.center), const SizedBox(height: 12), ElevatedButton(onPressed: _loadProfiles, child: const Text('Retry'))])));
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
       children: [
@@ -105,11 +188,11 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
               profile: profile,
               onOpen: () => Navigator.push(context, MaterialPageRoute(
                 builder: (_) => ProfileDetailScreen(profile: profile,
-                  onLike: () { setState(() => _liked.add(profile.id)); Navigator.pop(context); },
+                  onLike: () { _swipe(profile, 'LIKE'); Navigator.pop(context); },
                 ),
               )),
-              onLike: () => setState(() => _liked.add(profile.id)),
-              onPass: () => setState(() => _passed.add(profile.id)),
+              onLike: () => _swipe(profile, 'LIKE'),
+              onPass: () => _swipe(profile, 'PASS'),
             ),
           )),
         const SizedBox(height: 8),
