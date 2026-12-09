@@ -7,7 +7,7 @@ describe('AuthController', () => {
   let controller: AuthController;
   const auth = {
     register: jest.fn(), login: jest.fn(), resendOtp: jest.fn(), verifyOtp: jest.fn(),
-    refresh: jest.fn(), logout: jest.fn(), me: jest.fn(),
+    refresh: jest.fn(), logout: jest.fn(), me: jest.fn(), requestPasswordReset: jest.fn(), confirmPasswordReset: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -27,6 +27,17 @@ describe('AuthController', () => {
     auth.register.mockResolvedValue({ challengeId: 'challenge' });
     await expect(controller.register(dto)).resolves.toEqual({ challengeId: 'challenge' });
     expect(auth.register).toHaveBeenCalledWith(dto);
+  });
+
+  it('forwards password reset requests', async () => {
+    auth.requestPasswordReset.mockResolvedValue({ message: 'If an active account exists, a code has been sent.' });
+    await expect(controller.requestPasswordReset({ email: 'member@example.com' })).resolves.toEqual({ message: 'If an active account exists, a code has been sent.' });
+  });
+
+  it('forwards password reset confirmation', async () => {
+    auth.confirmPasswordReset.mockResolvedValue({ message: 'Password reset successful.' });
+    const dto = { challengeId: '00000000-0000-4000-8000-000000000001', code: '123456', newPassword: 'new-secure-password' };
+    await expect(controller.confirmPasswordReset(dto)).resolves.toEqual({ message: 'Password reset successful.' });
   });
 
   it('forwards OTP resend requests', async () => {
