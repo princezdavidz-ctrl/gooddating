@@ -35,6 +35,35 @@ export class NotificationsService {
     });
   }
 
+  async registerPushToken(userId: string, token: string) {
+    const normalizedToken = token.trim();
+    return this.prisma.devicePushToken.upsert({
+      where: { token: normalizedToken },
+      create: {
+        userId,
+        token: normalizedToken,
+        platform: 'ANDROID',
+        enabled: true,
+        lastSeenAt: new Date(),
+      },
+      update: {
+        userId,
+        platform: 'ANDROID',
+        enabled: true,
+        lastSeenAt: new Date(),
+      },
+      select: { id: true, platform: true, enabled: true, lastSeenAt: true },
+    });
+  }
+
+  async unregisterPushToken(userId: string, token: string) {
+    const result = await this.prisma.devicePushToken.updateMany({
+      where: { userId, token: token.trim(), enabled: true },
+      data: { enabled: false },
+    });
+    return { updated: result.count };
+  }
+
   async list(userId: string, limit = 30) {
     const take = Math.min(Math.max(Number(limit) || 30, 1), 100);
     const [items, unreadCount] = await Promise.all([
