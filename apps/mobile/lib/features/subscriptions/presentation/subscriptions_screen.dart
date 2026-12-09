@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../app/app_theme.dart';
+import '../../../app/app_theme.dart';
 class CovenantPlan{const CovenantPlan({required this.name,required this.price,required this.period,required this.features,required this.premium});final String name,price,period;final List<String> features;final bool premium;}
 const _plans=[CovenantPlan(name:'Free',price:'KES 0',period:'forever',premium:false,features:['Create a faith-focused profile','Discover and like profiles','Mutual matches','Messaging after mutual match','Safety and reporting tools']),CovenantPlan(name:'Covenant Plus',price:'KES 499',period:'per month · illustrative price',premium:true,features:['Everything in Free','See who liked your profile (planned)','More discovery filters','Unlimited daily likes (planned)','Priority profile visibility (planned)'])];
 class SubscriptionsScreen extends StatefulWidget{const SubscriptionsScreen({super.key});@override State<SubscriptionsScreen> createState()=>_SubscriptionsScreenState();}
