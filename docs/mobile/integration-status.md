@@ -60,7 +60,9 @@ The backend also needs a production PostgreSQL database, applied Prisma migratio
 
 - Profile photo upload and private media storage.
 - Verify location-distance matching semantics and finish end-to-end tests for all preference filters.
-- Account recovery, push notification delivery and an administrator moderation queue/workflow.
+- OTP resend and password/account recovery.
+- Automatic access-token refresh during an active session after a 401 response.
+- Push notification delivery and an administrator moderation queue/workflow.
 - Moderation review, evidence handling, escalation and appeal workflows.
 - Push notifications and device-token registration.
 - Payment provider integration and subscription enforcement.
