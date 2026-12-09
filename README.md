@@ -36,6 +36,7 @@ Christian dating and marriage platform for adults across Christian denominations
 - Verified-adult discovery, reciprocal preference filtering, persistent swipes and mutual-match creation.
 - Match-authorized persistent conversations, paginated messages, Socket.IO events, delivery receipts and privacy-aware read receipts.
 - Authenticated member safety-report submission and report history.
+- Persistent in-app notifications for mutual matches and new messages, with per-account preferences and read state.
 - CI workflows for backend migrations/tests/build and Flutter analysis/tests.
 
 ## Mobile API configuration
