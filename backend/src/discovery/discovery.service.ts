@@ -62,7 +62,10 @@ export class DiscoveryService {
         OR: [{ emailVerifiedAt: { not: null } }, { phoneVerifiedAt: { not: null } }],
         profile: { isNot: null },
         faithProfile: { isNot: null },
-        settings: { is: { visibility: 'VISIBLE' } },
+        OR: [
+          { settings: { is: { visibility: 'VISIBLE' } } },
+          { settings: { is: null } },
+        ],
       },
       include: { profile: true, faithProfile: true, preferences: true },
       orderBy: { createdAt: 'desc' },
@@ -90,7 +93,7 @@ export class DiscoveryService {
       include: { profile: true, faithProfile: true, preferences: true, settings: true },
     });
     if (!candidate || candidate.status !== 'ACTIVE' || (!candidate.emailVerifiedAt && !candidate.phoneVerifiedAt) ||
-      candidate.settings?.visibility !== 'VISIBLE' || !candidate.profile || !candidate.faithProfile ||
+      (candidate.settings && candidate.settings.visibility !== 'VISIBLE') || !candidate.profile || !candidate.faithProfile ||
       this.age(candidate.dateOfBirth) < 18 || !this.eligibleForEachOther(viewer, candidate)) {
       throw new NotFoundException('This member is not available for discovery.');
     }
