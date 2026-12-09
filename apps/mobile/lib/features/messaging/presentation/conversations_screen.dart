@@ -147,26 +147,165 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
+  final _session = CovenantSessionStore();
   late final List<CovenantMessage> _messages;
+  MessagingApiClient? _api;
+  MessagingSocketClient? _socket;
+  String? _currentUserId;
+  bool _loading = false;
+  String? _remoteError;
+
+  bool get _remote => widget.conversation.remote;
 
   @override
   void initState() {
     super.initState();
     _messages = List.of(widget.conversation.messages);
+    if (_remote) _initializeRemote();
+  }
+
+  Future<void> _initializeRemote() async {
+    setState(() { _loading = true; _remoteError = null; });
+    try {
+      _api = MessagingApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+      final account = await _api!.getCurrentUser();
+      _currentUserId = account['id']?.toString();
+      if (_currentUserId == null || _currentUserId!.isEmpty) {
+        throw const CovenantApiException('Your account session could not be verified.');
+      }
+      final result = await _api!.getMessages(widget.conversation.id);
+      final rows = (result['items'] as List<dynamic>? ?? []);
+      final loaded = rows.map((row) => _messageFromJson(row as Map<String, dynamic>)).toList();
+      if (!mounted) return;
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(loaded);
+      });
+      await _api!.markRead(widget.conversation.id);
+      _socket = MessagingSocketClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+      _socket!.on('message:new', _handleNewMessage);
+      _socket!.on('message:delivered', _handleDelivered);
+      _socket!.on('message:read', _handleRead);
+      await _socket!.connect();
+      _socket!.joinConversation(widget.conversation.id);
+      _socket!.markDelivered(widget.conversation.id);
+      _socket!.markRead(widget.conversation.id);
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _remoteError = error.message);
+    } catch (error) {
+      if (mounted) setState(() => _remoteError = 'Secure messaging could not connect. Check your network and try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  CovenantMessage _messageFromJson(Map<String, dynamic> row) {
+    final senderId = row['senderId']?.toString();
+    final isMine = senderId == _currentUserId;
+    final status = row['readAt'] != null
+        ? CovenantMessageStatus.read
+        : row['deliveredAt'] != null
+            ? CovenantMessageStatus.delivered
+            : CovenantMessageStatus.sent;
+    return CovenantMessage(
+      id: row['id']?.toString() ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      text: row['body']?.toString() ?? '',
+      sentAt: DateTime.tryParse(row['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      isMine: isMine,
+      status: status,
+    );
+  }
+
+  void _handleNewMessage(dynamic payload) {
+    if (payload is! Map) return;
+    final row = Map<String, dynamic>.from(payload);
+    final incoming = _messageFromJson(row);
+    if (!mounted || _messages.any((message) => message.id == incoming.id)) return;
+    setState(() {
+      final pendingIndex = _messages.indexWhere((message) =>
+          message.isMine &&
+          message.status == CovenantMessageStatus.sending &&
+          message.text == incoming.text);
+      if (incoming.isMine && pendingIndex >= 0) {
+        _messages[pendingIndex] = incoming;
+      } else {
+        _messages.add(incoming);
+      }
+    });
+    if (!incoming.isMine) {
+      _socket?.markDelivered(widget.conversation.id);
+      _socket?.markRead(widget.conversation.id);
+    }
+  }
+
+  void _handleDelivered(dynamic payload) {
+    if (payload is! Map || payload['recipientId']?.toString() == _currentUserId) return;
+    if (!mounted) return;
+    setState(() {
+      for (var i = 0; i < _messages.length; i++) {
+        final message = _messages[i];
+        if (message.isMine && message.status == CovenantMessageStatus.sent) {
+          _messages[i] = CovenantMessage(
+            id: message.id, text: message.text, sentAt: message.sentAt,
+            isMine: true, status: CovenantMessageStatus.delivered,
+          );
+        }
+      }
+    });
+  }
+
+  void _handleRead(dynamic payload) {
+    if (payload is! Map || payload['readerId']?.toString() == _currentUserId) return;
+    if (!mounted) return;
+    setState(() {
+      for (var i = 0; i < _messages.length; i++) {
+        final message = _messages[i];
+        if (message.isMine) {
+          _messages[i] = CovenantMessage(
+            id: message.id, text: message.text, sentAt: message.sentAt,
+            isMine: true, status: CovenantMessageStatus.read,
+          );
+        }
+      }
+    });
   }
 
   @override
   void dispose() {
     _controller.dispose();
     _scrollController.dispose();
+    _socket?.disconnect();
+    _api?.close();
     super.dispose();
   }
 
-  void _send() {
+  Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
+    if (_remote) {
+      if (_socket?.isConnected != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Messaging is reconnecting. Please try again shortly.')),
+        );
+        return;
+      }
+      setState(() {
+        _messages.add(CovenantMessage(
+          id: 'pending-${DateTime.now().microsecondsSinceEpoch}',
+          text: text,
+          sentAt: DateTime.now(),
+          isMine: true,
+          status: CovenantMessageStatus.sending,
+        ));
+        _controller.clear();
+      });
+      _socket!.sendMessage(widget.conversation.id, text);
+      return;
+    }
     setState(() {
       _messages.add(CovenantMessage(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -181,7 +320,7 @@ class _ChatScreenState extends State<ChatScreen> {
     await showModalBottomSheet<void>(context: context, backgroundColor: CovenantColors.ivory,
       builder: (sheetContext) => SafeArea(child: Wrap(children: [
         ListTile(leading: const Icon(Icons.block, color: CovenantColors.burgundy), title: const Text('Block member'),
-          onTap: () { Navigator.pop(sheetContext); _confirmSafety('Block member', 'This will hide this conversation in the prototype. Server-side blocking is not active yet.'); }),
+          onTap: () { Navigator.pop(sheetContext); _confirmSafety('Block member', 'Blocking controls will be connected to your account safety settings.'); }),
         ListTile(leading: const Icon(Icons.flag_outlined, color: CovenantColors.burgundy), title: const Text('Report member'),
           onTap: () { Navigator.pop(sheetContext); _reportMember(); }),
       ])));
@@ -207,7 +346,7 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-        FilledButton(onPressed: () { Navigator.pop(dialogContext); _confirmSafety('Report recorded locally', 'Reason: $reason. Reports are not submitted until the safety backend is connected.'); }, child: const Text('Continue')),
+        FilledButton(onPressed: () { Navigator.pop(dialogContext); _confirmSafety('Report not submitted', 'The report workflow is not yet connected to the moderation service.'); }, child: const Text('Continue')),
       ],
     )));
   }
@@ -218,9 +357,17 @@ class _ChatScreenState extends State<ChatScreen> {
       IconButton(tooltip: 'Safety options', onPressed: _showSafetyActions, icon: const Icon(Icons.more_vert)),
     ]),
     body: Column(children: [
-      Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      if (!_remote) Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         color: CovenantColors.blush, child: const Text('Prototype chat • Messages stay on this device and are not delivered.',
           textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: CovenantColors.burgundyDark, fontFamily: 'Arial'))),
+      if (_loading) const LinearProgressIndicator(),
+      if (_remoteError != null) Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(children: [
+          Text(_remoteError!, textAlign: TextAlign.center),
+          TextButton(onPressed: _initializeRemote, child: const Text('Reconnect')),
+        ]),
+      ),
       Expanded(child: _messages.isEmpty
         ? const Center(child: Padding(padding: EdgeInsets.all(28), child: Text('Say hello and begin with a thoughtful question.', textAlign: TextAlign.center, style: TextStyle(color: CovenantColors.muted))))
         : ListView.builder(controller: _scrollController, padding: const EdgeInsets.all(14), itemCount: _messages.length,
@@ -230,7 +377,7 @@ class _ChatScreenState extends State<ChatScreen> {
         Expanded(child: TextField(controller: _controller, minLines: 1, maxLines: 4, textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(hintText: 'Write a message', isDense: true))),
         const SizedBox(width: 8),
-        IconButton.filled(tooltip: 'Send locally', onPressed: _send, icon: const Icon(Icons.send), style: IconButton.styleFrom(backgroundColor: CovenantColors.burgundy)),
+        IconButton.filled(tooltip: 'Send message', onPressed: _send, icon: const Icon(Icons.send), style: IconButton.styleFrom(backgroundColor: CovenantColors.burgundy)),
       ]))),
     ]),
   );
