@@ -26,7 +26,9 @@ void main() {
     await tester.ensureVisible(find.text('View full profile'));
     await tester.tap(find.text('View full profile'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Faith and community'), 250);
     expect(find.text('Faith and community'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Like this profile'), 250);
     expect(find.text('Like this profile'), findsOneWidget);
   });
 
