@@ -66,7 +66,7 @@ export class ProfilesService {
   }
 
   async listBlocks(userId: string) {
-    return this.prisma.userBlock.findMany({ where: { blockerId: userId }, orderBy: { createdAt: 'desc' }, select: { blockedId: true, reason: true, createdAt: true } });
+    return this.prisma.userBlock.findMany({ where: { blockerId: userId }, orderBy: { createdAt: 'desc' }, select: { blockedId: true, reason: true, createdAt: true, blocked: { select: { profile: { select: { fullName: true, city: true } } } } } });
   }
   async createBlock(userId: string, blockedUserId: string, reason?: string) {
     if (userId === blockedUserId) throw new BadRequestException('You cannot block your own account.');
