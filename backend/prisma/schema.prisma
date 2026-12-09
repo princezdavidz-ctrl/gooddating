@@ -41,6 +41,12 @@ enum ReportReason {
   OTHER
 }
 
+enum OtpPurpose {
+  VERIFY_EMAIL
+  LOGIN
+  PASSWORD_RESET
+}
+
 enum ReportStatus {
   OPEN
   UNDER_REVIEW
@@ -154,6 +160,7 @@ model OtpChallenge {
   id          String    @id @default(uuid()) @db.Uuid
   userId      String    @db.Uuid
   destination String
+  purpose     OtpPurpose @default(LOGIN)
   codeHash    String
   expiresAt   DateTime
   consumedAt  DateTime?
