@@ -77,6 +77,14 @@ class MessagingApiClient {
     return decoded;
   }
 
+  Future<Map<String, dynamic>> getCurrentUser() async {
+    final data = await _request('GET', 'auth/me');
+    if (data is! Map<String, dynamic>) {
+      throw const CovenantApiException('Unexpected account response.');
+    }
+    return data;
+  }
+
   Future<Map<String, dynamic>> openConversationFromMatch(String matchId) async {
     final data = await _request('POST', 'conversations/from-match/$matchId', body: {});
     if (data is! Map<String, dynamic>) {
