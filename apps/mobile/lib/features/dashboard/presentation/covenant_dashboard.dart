@@ -248,24 +248,6 @@ class _ProfileMenuTile extends StatelessWidget {
   );
 }
 
-class _PageScaffold extends StatelessWidget {
-  const _PageScaffold({required this.icon, required this.title, required this.message});
-  final IconData icon;
-  final String title;
-  final String message;
-  @override
-  Widget build(BuildContext context) => Center(child: Padding(
-    padding: const EdgeInsets.all(32),
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 58, color: CovenantColors.gold),
-      const SizedBox(height: 18),
-      Text(title, style: Theme.of(context).textTheme.headlineMedium),
-      const SizedBox(height: 8),
-      Text(message, textAlign: TextAlign.center, style: const TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', height: 1.5)),
-    ]),
-  ));
-}
-
 class _EmptyState extends StatelessWidget {
   const _EmptyState({required this.icon, required this.title, required this.message});
   final IconData icon;
