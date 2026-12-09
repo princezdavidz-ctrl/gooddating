@@ -3,7 +3,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { AccountStatus } from '@prisma/client';
+import { AccountStatus, OtpPurpose } from '@prisma/client';
 import { randomInt, randomUUID, createHash } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
@@ -34,12 +34,12 @@ export class AuthService {
     return !Number.isNaN(date.getTime()) && age >= 18 && date <= now;
   }
 
-  private async issueOtp(userId: string, email: string) {
+  private async issueOtp(userId: string, email: string, purpose: OtpPurpose) {
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
     const ttl = Number(this.config.get<string>('OTP_TTL_MINUTES', '10'));
     const challenge = await this.prisma.otpChallenge.create({
       data: {
-        userId, destination: email.toLowerCase(), codeHash: await bcrypt.hash(code, 10),
+        userId, destination: email.toLowerCase(), purpose, codeHash: await bcrypt.hash(code, 10),
         expiresAt: new Date(Date.now() + ttl * 60_000),
       },
     });
@@ -75,7 +75,7 @@ export class AuthService {
       },
     });
     try {
-      const verification = await this.issueOtp(user.id, email);
+      const verification = await this.issueOtp(user.id, email, OtpPurpose.VERIFY_EMAIL);
       return { message: 'Verification code sent.', ...verification };
     } catch (error) {
       await this.prisma.user.delete({ where: { id: user.id } });
@@ -92,7 +92,7 @@ export class AuthService {
     if (user.status !== AccountStatus.ACTIVE || !user.emailVerifiedAt) {
       throw new ForbiddenException('Verify your email before signing in.');
     }
-    return { message: 'Verification code sent.', ...(await this.issueOtp(user.id, email)) };
+    return { message: 'Verification code sent.', ...(await this.issueOtp(user.id, email, OtpPurpose.LOGIN)) };
   }
 
   async resendOtp(challengeId: string) {
@@ -113,13 +113,55 @@ export class AuthService {
     });
     return {
       message: 'A new verification code has been sent.',
-      ...(await this.issueOtp(previous.userId, previous.destination)),
+      ...(await this.issueOtp(previous.userId, previous.destination, previous.purpose)),
     };
+  }
+
+  async requestPasswordReset(emailInput: string) {
+    const email = emailInput.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (user && user.status === AccountStatus.ACTIVE && user.emailVerifiedAt) {
+      try {
+        await this.issueOtp(user.id, email, OtpPurpose.PASSWORD_RESET);
+      } catch {
+        // Keep the response generic so account existence is not disclosed.
+      }
+    }
+    return { message: 'If an active account exists for this email, a password reset code has been sent.' };
+  }
+
+  async confirmPasswordReset(challengeId: string, code: string, newPassword: string) {
+    const challenge = await this.prisma.otpChallenge.findUnique({ where: { id: challengeId } });
+    if (!challenge || challenge.purpose !== OtpPurpose.PASSWORD_RESET || challenge.consumedAt || challenge.expiresAt <= new Date()) {
+      throw new UnauthorizedException('Password reset code is invalid or expired.');
+    }
+    const maxAttempts = Number(this.config.get<string>('OTP_MAX_ATTEMPTS', '5'));
+    if (challenge.attempts >= maxAttempts) throw new UnauthorizedException('Too many verification attempts.');
+    const matches = await bcrypt.compare(code, challenge.codeHash);
+    if (!matches) {
+      await this.prisma.otpChallenge.update({ where: { id: challenge.id }, data: { attempts: { increment: 1 } } });
+      throw new UnauthorizedException('Password reset code is incorrect.');
+    }
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.otpChallenge.update({ where: { id: challenge.id }, data: { consumedAt: now } }),
+      this.prisma.otpChallenge.updateMany({
+        where: { userId: challenge.userId, consumedAt: null },
+        data: { consumedAt: now },
+      }),
+      this.prisma.user.update({ where: { id: challenge.userId }, data: { passwordHash } }),
+      this.prisma.refreshSession.updateMany({
+        where: { userId: challenge.userId, revokedAt: null },
+        data: { revokedAt: now },
+      }),
+    ]);
+    return { message: 'Password reset successful. Sign in with your new password.' };
   }
 
   async verifyOtp(dto: VerifyOtpDto) {
     const challenge = await this.prisma.otpChallenge.findUnique({ where: { id: dto.challengeId } });
-    if (!challenge || challenge.consumedAt || challenge.expiresAt <= new Date()) {
+    if (!challenge || challenge.purpose === OtpPurpose.PASSWORD_RESET || challenge.consumedAt || challenge.expiresAt <= new Date()) {
       throw new UnauthorizedException('Verification code is invalid or expired.');
     }
     const maxAttempts = Number(this.config.get<string>('OTP_MAX_ATTEMPTS', '5'));
