@@ -124,8 +124,8 @@ class AuthApiClient {
       response = await current(nextAccess);
       if (response.statusCode == 200) return true;
     } catch (_) {
-      // Preserve the stored session on transient network failures.
-      return false;
+      // Preserve the stored session on transient network failures so the app can open offline.
+      return accessToken.isNotEmpty;
     }
     await _sessionStore.clear();
     return false;
