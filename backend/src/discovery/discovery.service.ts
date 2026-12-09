@@ -19,6 +19,18 @@ export class DiscoveryService {
     return a.length === 0 || b.length === 0 || a.some((value) => b.includes(value));
   }
 
+  private locationCompatible(preferences: any, ownerProfile: any, candidateProfile: any) {
+    const scope = preferences?.locationScope ?? 'GLOBAL';
+    if (scope === 'CITY') {
+      return (ownerProfile?.city ?? '').trim().toLowerCase() ===
+        (candidateProfile?.city ?? '').trim().toLowerCase();
+    }
+    if (scope === 'COUNTRY') {
+      return (ownerProfile?.countryCode ?? 'KE') === (candidateProfile?.countryCode ?? 'KE');
+    }
+    return true;
+  }
+
   private async context(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -43,6 +55,8 @@ export class DiscoveryService {
     if (!this.overlaps(vp?.faithValues ?? [], candidate.faithProfile.faithValues ?? [])) return false;
     if (!this.overlaps(cp?.faithValues ?? [], viewer.faithProfile.faithValues ?? [])) return false;
     if (vp?.relationshipIntent && cp?.relationshipIntent && vp.relationshipIntent !== cp.relationshipIntent) return false;
+    if (!this.locationCompatible(vp, viewer.profile, candidate.profile)) return false;
+    if (!this.locationCompatible(cp, candidate.profile, viewer.profile)) return false;
     return true;
   }
 
