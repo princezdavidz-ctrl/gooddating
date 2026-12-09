@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
+import '../core/network/auth_api_client.dart';
+import '../core/storage/covenant_session_store.dart';
+import '../features/dashboard/presentation/covenant_dashboard.dart';
 import '../features/onboarding/presentation/auth_flow.dart';
 
 class CovenantApp extends StatelessWidget {
-  const CovenantApp({super.key});
+  const CovenantApp({super.key, this.initialSession});
+
+  /// Test seam. Production leaves this null to restore a secure session.
+  final bool? initialSession;
 
   @override
   Widget build(BuildContext context) {
@@ -11,7 +17,62 @@ class CovenantApp extends StatelessWidget {
       title: 'Covenant',
       debugShowCheckedModeBanner: false,
       theme: CovenantTheme.light,
-      home: const SplashScreen(),
+      home: CovenantSessionGate(initialSession: initialSession),
     );
+  }
+}
+
+class CovenantSessionGate extends StatefulWidget {
+  const CovenantSessionGate({super.key, this.initialSession});
+  final bool? initialSession;
+
+  @override
+  State<CovenantSessionGate> createState() => _CovenantSessionGateState();
+}
+
+class _CovenantSessionGateState extends State<CovenantSessionGate> {
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  bool? _signedIn;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialSession != null) {
+      _signedIn = widget.initialSession;
+    } else {
+      _restoreSession();
+    }
+  }
+
+  Future<void> _restoreSession() async {
+    final client = AuthApiClient(
+      baseUrl: _apiBaseUrl,
+      sessionStore: CovenantSessionStore(),
+    );
+    try {
+      final restored = await client.restoreSession();
+      if (mounted) setState(() => _signedIn = restored);
+    } finally {
+      client.close();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_signedIn == null) {
+      return const Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.favorite, size: 52, color: CovenantColors.burgundy),
+              SizedBox(height: 16),
+              CircularProgressIndicator(color: CovenantColors.burgundy),
+            ],
+          ),
+        ),
+      );
+    }
+    return _signedIn! ? const CovenantDashboard() : const SplashScreen();
   }
 }
