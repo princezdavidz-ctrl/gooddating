@@ -367,21 +367,66 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _reportMember() async {
-    String reason = 'Inappropriate messages';
-    await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
-      title: const Text('Report member'),
-      content: DropdownButtonFormField<String>(
-        value: reason,
-        items: const ['Inappropriate messages', 'Harassment or threats', 'Suspected scam', 'Fake profile', 'Other']
-          .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-        onChanged: (v) => setDialogState(() => reason = v ?? reason),
-        decoration: const InputDecoration(labelText: 'Reason'),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-        FilledButton(onPressed: () { Navigator.pop(dialogContext); _confirmSafety('Report not submitted', 'The report workflow is not yet connected to the moderation service.'); }, child: const Text('Continue')),
-      ],
-    )));
+    if (!_remote) {
+      await _confirmSafety('Report member', 'Reporting is available when this conversation is connected to your account.');
+      return;
+    }
+    var reason = 'HARASSMENT';
+    final details = TextEditingController();
+    final report = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+        title: const Text('Report member'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<String>(
+            value: reason,
+            items: const [
+              DropdownMenuItem(value: 'HARASSMENT', child: Text('Harassment or threats')),
+              DropdownMenuItem(value: 'SCAM', child: Text('Scam or financial request')),
+              DropdownMenuItem(value: 'FAKE_PROFILE', child: Text('Fake or impersonated profile')),
+              DropdownMenuItem(value: 'INAPPROPRIATE_CONTENT', child: Text('Inappropriate content')),
+              DropdownMenuItem(value: 'OTHER', child: Text('Other')),
+            ],
+            onChanged: (value) => setDialogState(() => reason = value ?? reason),
+            decoration: const InputDecoration(labelText: 'Reason'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: details,
+            maxLength: 1000,
+            maxLines: 3,
+            decoration: const InputDecoration(labelText: 'Additional details (optional)'),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, {'reason': reason, 'details': details.text}),
+            child: const Text('Submit report'),
+          ),
+        ],
+      )),
+    );
+    final reportDetails = details.text;
+    details.dispose();
+    if (report == null) return;
+    try {
+      final api = ProfileApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+      await api.submitReport(
+        reportedUserId: widget.conversation.member.id,
+        reason: report['reason']!,
+        details: reportDetails,
+      );
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Report submitted. Our safety team will review it.')),
+      );
+    } on CovenantApiException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not submit your report. Please try again.')),
+      );
+    }
   }
 
   @override
