@@ -101,6 +101,8 @@ model PartnerPreference {
   maximumAge            Int                @default(80)
   locationScope         String             @default("COUNTRY")
   allowLongDistance     Boolean            @default(false)
+  maximumDistanceKm     Int?
+  educationPreference   String?
   denominations         String[]           @default([])
   faithValues           String[]           @default([])
   relationshipIntent    RelationshipIntent @default(MARRIAGE)
