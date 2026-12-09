@@ -120,14 +120,19 @@ export class AuthService {
   async requestPasswordReset(emailInput: string) {
     const email = emailInput.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email } });
+    let challengeId = randomUUID();
     if (user && user.status === AccountStatus.ACTIVE && user.emailVerifiedAt) {
       try {
-        await this.issueOtp(user.id, email, OtpPurpose.PASSWORD_RESET);
+        const challenge = await this.issueOtp(user.id, email, OtpPurpose.PASSWORD_RESET);
+        challengeId = challenge.challengeId;
       } catch {
         // Keep the response generic so account existence is not disclosed.
       }
     }
-    return { message: 'If an active account exists for this email, a password reset code has been sent.' };
+    return {
+      message: 'If an active account exists for this email, a password reset code has been sent.',
+      challengeId,
+    };
   }
 
   async confirmPasswordReset(challengeId: string, code: string, newPassword: string) {
