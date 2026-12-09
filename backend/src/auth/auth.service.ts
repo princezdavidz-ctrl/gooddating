@@ -132,6 +132,10 @@ export class AuthService {
         if (recent && Date.now() - recent.createdAt.getTime() < cooldownMs) {
           challengeId = recent.id;
         } else {
+          await this.prisma.otpChallenge.updateMany({
+            where: { userId: user.id, purpose: OtpPurpose.PASSWORD_RESET, consumedAt: null },
+            data: { consumedAt: new Date() },
+          });
           const challenge = await this.issueOtp(user.id, email, OtpPurpose.PASSWORD_RESET);
           challengeId = challenge.challengeId;
         }
