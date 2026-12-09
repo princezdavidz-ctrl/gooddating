@@ -3,6 +3,7 @@ import '../../../app/app_theme.dart';
 import '../../../core/network/discovery_api_client.dart';
 import '../../../core/network/messaging_api_client.dart';
 import '../../../core/storage/covenant_session_store.dart';
+import '../../messaging/presentation/conversations_screen.dart';
 import '../../discovery/presentation/discovery_screen.dart';
 
 @immutable
@@ -126,9 +127,43 @@ class _MatchesScreenState extends State<MatchesScreen> {
   }
 }
 
-class MatchCelebrationScreen extends StatelessWidget {
+class MatchCelebrationScreen extends StatefulWidget {
   const MatchCelebrationScreen({super.key, required this.match});
   final CovenantMatch match;
+
+  @override
+  State<MatchCelebrationScreen> createState() => _MatchCelebrationScreenState();
+}
+
+class _MatchCelebrationScreenState extends State<MatchCelebrationScreen> {
+  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  final _session = CovenantSessionStore();
+  bool _opening = false;
+  String? _error;
+
+  Future<void> _startConversation() async {
+    setState(() { _opening = true; _error = null; });
+    final api = MessagingApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+    try {
+      final row = await api.openConversationFromMatch(widget.match.id);
+      if (!mounted) return;
+      final conversation = CovenantConversation(
+        id: row['id']?.toString() ?? '',
+        matchId: widget.match.id,
+        remote: true,
+        member: widget.match.profile,
+        updatedAt: DateTime.tryParse(row['updatedAt']?.toString() ?? '') ?? DateTime.now(),
+      );
+      Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conversation: conversation)));
+    } on CovenantApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not open this conversation. Please try again.');
+    } finally {
+      api.close();
+      if (mounted) setState(() => _opening = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -136,13 +171,20 @@ class MatchCelebrationScreen extends StatelessWidget {
     body: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       const Icon(Icons.favorite, color: CovenantColors.gold, size: 68),
       const SizedBox(height: 20),
-      Text('You and ${match.profile.firstName} like each other', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
+      Text('You and ${widget.match.profile.firstName} like each other', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
       const SizedBox(height: 12),
-      Text('A thoughtful conversation is a good next step. Be kind, respectful and take the time to get to know one another.',
-        textAlign: TextAlign.center, style: const TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', height: 1.5)),
+      const Text('A thoughtful conversation is a good next step. Be kind, respectful and take the time to get to know one another.',
+        textAlign: TextAlign.center, style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', height: 1.5)),
+      if (_error != null) ...[
+        const SizedBox(height: 16),
+        Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: CovenantColors.burgundy)),
+      ],
       const SizedBox(height: 24),
-      const Text('Messaging will become available when the secure conversation service is connected.',
-        textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: CovenantColors.muted, fontFamily: 'Arial')),
+      SizedBox(width: double.infinity, child: ElevatedButton.icon(
+        onPressed: _opening ? null : _startConversation,
+        icon: const Icon(Icons.chat_bubble_outline),
+        label: Text(_opening ? 'Opening conversation…' : 'Start conversation'),
+      )),
     ])),
   );
 }
