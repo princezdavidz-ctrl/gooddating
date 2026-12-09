@@ -90,7 +90,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     final profile = item['profile'] as Map<String, dynamic>? ?? {};
     final faith = item['faithProfile'] as Map<String, dynamic>? ?? {};
     final fullName = profile['fullName']?.toString().trim() ?? 'Covenant member';
-    final firstName = fullName.split(RegExp(r'\\s+')).first;
+    final firstName = fullName.split(RegExp(r'\s+')).first;
     return CovenantMemberProfile(
       id: item['id']?.toString() ?? '',
       firstName: firstName,
