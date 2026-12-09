@@ -118,13 +118,16 @@ export class DiscoveryService {
       where: { OR: [{ blockerId: userId, blockedId: targetUserId }, { blockerId: targetUserId, blockedId: userId }] },
     });
     if (block) throw new NotFoundException('This member is not available for discovery.');
+    const previousSwipe = await this.prisma.swipe.findUnique({
+      where: { actorId_targetId: { actorId: userId, targetId: targetUserId } },
+    });
     await this.prisma.swipe.upsert({
       where: { actorId_targetId: { actorId: userId, targetId: targetUserId } },
       create: { actorId: userId, targetId: targetUserId, type: action as SwipeType },
       update: { type: action as SwipeType },
     });
     if (action !== SwipeAction.LIKE) return { action, matched: false };
-    await this.notifications?.createForUser(
+    if (previousSwipe?.type !== 'LIKE') await this.notifications?.createForUser(
       targetUserId,
       NotificationType.LIKE,
       'Someone likes your profile',
