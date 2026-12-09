@@ -3,6 +3,7 @@ import '../../../app/app_theme.dart';
 import '../../../core/network/messaging_api_client.dart';
 import '../../../core/network/profile_api_client.dart';
 import '../../../core/storage/covenant_session_store.dart';
+import 'partner_preferences.dart';
 
 class ProfileSetupFlow extends StatefulWidget {
   const ProfileSetupFlow({super.key});
