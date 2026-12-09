@@ -5,7 +5,8 @@ This document distinguishes implemented mobile/backend integration from prototyp
 ## Connected foundations
 
 ### Authentication
-- Registration sends email, password and date of birth to `POST /api/v1/auth/register`.
+- Registration sends email, password, date of birth and explicit Terms/Privacy acceptance to `POST /api/v1/auth/register`.
+- Backend records consent timestamps and configured document versions (`TERMS_VERSION`, `PRIVACY_VERSION`).
 - Backend enforces adult eligibility (18+) and sends an email OTP.
 - Sign-in calls `POST /api/v1/auth/login`; the backend requires OTP verification for each sign-in.
 - OTP verification calls `POST /api/v1/auth/verify-otp` and stores the returned access and refresh tokens using Android secure storage.
