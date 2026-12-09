@@ -112,13 +112,17 @@ export class MessagingService {
       return created;
     });
     const recipientId = conversation.memberAId === userId ? conversation.memberBId : conversation.memberAId;
-    await this.notifications?.createForUser(
-      recipientId,
-      NotificationType.MESSAGE,
-      'New message',
-      normalized.length > 120 ? normalized.slice(0, 117) + '…' : normalized,
-      { conversationId: conversation.id },
-    );
+    try {
+      await this.notifications?.createForUser(
+        recipientId,
+        NotificationType.MESSAGE,
+        'New message',
+        normalized.length > 120 ? normalized.slice(0, 117) + '…' : normalized,
+        { conversationId: conversation.id },
+      );
+    } catch {
+      // A notification failure must not undo a successfully persisted message.
+    }
     return message;
   }
 
