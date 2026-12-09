@@ -12,8 +12,8 @@ class SafetyCentreScreen extends StatelessWidget {
     const SizedBox(height:20),
     _SafetyCard(icon:Icons.verified_user_outlined,title:'Protect your information',body:'Keep financial details, passwords, identity documents and private addresses confidential. Do not send money to people you meet here.'),
     _SafetyCard(icon:Icons.video_call_outlined,title:'Before meeting or calling',body:'Consider a video call first. Choose a public place for an initial meeting, arrange your own transport and tell a trusted person your plans.'),
-    _SafetyCard(icon:Icons.flag_outlined,title:'Report concerning behavior',body:'Report harassment, threats, scams, impersonation or inappropriate behavior. Reporting submission and investigation will be connected to the backend.'),
-    _SafetyCard(icon:Icons.block_outlined,title:'Block',body:'Blocking should prevent further contact and remove the member from discovery. Server enforcement is pending.'),
+    _SafetyCard(icon:Icons.flag_outlined,title:'Report concerning behavior',body:'Report harassment, threats, scams, impersonation or inappropriate behavior. Reports are submitted securely and recorded for moderation. A dedicated review and appeal workflow is still being built.'),
+    _SafetyCard(icon:Icons.block_outlined,title:'Block',body:'Blocking prevents further contact and removes the member from discovery and active conversations.'),
     _SafetyCard(icon:Icons.lock_outline,title:'Privacy and consent',body:'Share only what you are comfortable sharing. Do not pressure another member to reveal personal information or meet.'),
     _SafetyCard(icon:Icons.emergency_outlined,title:'If you are in immediate danger',body:'Leave the situation if possible and contact local emergency services or someone you trust. Covenant is not an emergency-response service.'),
   ]));
