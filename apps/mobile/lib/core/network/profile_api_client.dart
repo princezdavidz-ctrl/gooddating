@@ -124,6 +124,36 @@ class ProfileApiClient {
     });
   }
 
+  Future<Map<String, dynamic>> getSettings() async {
+    final response = await _http.get(_uri('settings'), headers: await _headers());
+    final dynamic decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw CovenantApiException('Unable to load account settings.', statusCode: response.statusCode);
+    }
+    if (decoded is! Map<String, dynamic>) {
+      throw const CovenantApiException('Unexpected settings response.');
+    }
+    return decoded;
+  }
+
+  Future<void> updateSettings({
+    required String visibility,
+    required bool showOnlineStatus,
+    required bool readReceipts,
+    required bool likesNotifications,
+    required bool matchesNotifications,
+    required bool messagesNotifications,
+  }) async {
+    await _put('settings', {
+      'visibility': visibility,
+      'showOnlineStatus': showOnlineStatus,
+      'readReceipts': readReceipts,
+      'likesNotifications': likesNotifications,
+      'matchesNotifications': matchesNotifications,
+      'messagesNotifications': messagesNotifications,
+    });
+  }
+
   Future<List<Map<String, dynamic>>> getBlockedMembers() async {
     final response = await _http.get(
       _uri('blocks'),
