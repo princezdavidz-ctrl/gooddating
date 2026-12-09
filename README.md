@@ -35,6 +35,7 @@ Christian dating and marriage platform for adults across Christian denominations
 - Profile, faith, preference, settings and block endpoints.
 - Verified-adult discovery, reciprocal preference filtering, persistent swipes and mutual-match creation.
 - Match-authorized persistent conversations, paginated messages, Socket.IO events, delivery receipts and privacy-aware read receipts.
+- Authenticated member safety-report submission and report history.
 - CI workflows for backend migrations/tests/build and Flutter analysis/tests.
 
 ## Mobile API configuration
@@ -61,7 +62,7 @@ The placeholder host must be replaced with the actual deployed API origin. The r
 - Add profile photo upload and private media storage.
 - Persist every partner preference shown in the UI, including distance and education.
 - Complete server-synchronised privacy settings, logout, account recovery and account deletion.
-- Complete report submission, moderation tools and block controls across all screens.
+- Build the administrator moderation queue, review workflows, evidence handling and appeals.
 - Add push notifications and device-token registration.
 - Integrate payment provider and enforce subscription entitlements.
 - Integrate secure voice/video calling and runtime permissions.
