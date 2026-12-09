@@ -8,6 +8,9 @@ void main() {
 
     expect(find.widgetWithText(ElevatedButton, 'Create account'), findsOneWidget);
     expect(find.text('Date of birth (18+ only)'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), 'member@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'secure-password-123');
+    await tester.enterText(find.byType(TextField).at(2), 'secure-password-123');
     await tester.tap(find.widgetWithText(ElevatedButton, 'Create account'));
     await tester.pump();
 
