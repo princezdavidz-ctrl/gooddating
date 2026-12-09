@@ -329,26 +329,3 @@ class _ProfileSetupFlowState extends State<ProfileSetupFlow> {
       textAlign: TextAlign.center, style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', fontSize: 12, height: 1.5)),
   ]);
 }
-
-class ProfileSetupCompleteScreen extends StatelessWidget {
-  const ProfileSetupCompleteScreen({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const Icon(Icons.check_circle_outline, size: 88, color: CovenantColors.gold),
-        const SizedBox(height: 24),
-        Text('You’re off to a beautiful start', style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
-        const SizedBox(height: 12),
-        const Text('Your profile setup screens are complete. Next, we’ll build partner preferences and connect secure profile storage.',
-          textAlign: TextAlign.center, style: TextStyle(color: CovenantColors.muted, fontFamily: 'Arial', height: 1.5)),
-        const SizedBox(height: 28),
-        ElevatedButton(
-          onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
-          child: const Text('Return to start'),
-        ),
-      ]),
-    )),
-  );
-}
