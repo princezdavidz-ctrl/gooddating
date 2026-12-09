@@ -75,6 +75,8 @@ class _PartnerPreferencesFlowState extends State<PartnerPreferencesFlow> {
         maximumAge: _ageRange.end.round(),
         locationScope: locationScope,
         allowLongDistance: _openToLongDistance,
+        maximumDistanceKm: _distance.round(),
+        educationPreference: _education,
         denominations: selectedDenominations,
         faithValues: _faithValues.toList(),
         relationshipIntent: relationshipIntent,
