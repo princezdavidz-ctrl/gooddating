@@ -154,6 +154,18 @@ class ProfileApiClient {
     });
   }
 
+  Future<void> updateNotificationSettings({
+    required bool likesNotifications,
+    required bool matchesNotifications,
+    required bool messagesNotifications,
+  }) async {
+    await _put('settings', {
+      'likesNotifications': likesNotifications,
+      'matchesNotifications': matchesNotifications,
+      'messagesNotifications': messagesNotifications,
+    });
+  }
+
   Future<List<Map<String, dynamic>>> getBlockedMembers() async {
     final response = await _http.get(
       _uri('blocks'),
