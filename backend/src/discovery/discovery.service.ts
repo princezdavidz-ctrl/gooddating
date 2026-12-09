@@ -73,13 +73,12 @@ export class DiscoveryService {
       where: {
         id: { notIn: excluded },
         status: 'ACTIVE',
-        OR: [{ emailVerifiedAt: { not: null } }, { phoneVerifiedAt: { not: null } }],
+        AND: [
+          { OR: [{ emailVerifiedAt: { not: null } }, { phoneVerifiedAt: { not: null } }] },
+          { OR: [{ settings: { is: { visibility: 'VISIBLE' } } }, { settings: { is: null } }] },
+        ],
         profile: { isNot: null },
         faithProfile: { isNot: null },
-        OR: [
-          { settings: { is: { visibility: 'VISIBLE' } } },
-          { settings: { is: null } },
-        ],
       },
       include: { profile: true, faithProfile: true, preferences: true },
       orderBy: { createdAt: 'desc' },
