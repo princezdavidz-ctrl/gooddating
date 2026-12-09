@@ -145,7 +145,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ]),
         const Padding(
           padding: EdgeInsets.only(top: 12),
-          child: Text('Settings shown here are prototype preferences stored only while this screen is open. Server synchronisation and account actions will be added with the backend.',
+          child: Text('Privacy and appearance preferences are not yet synchronised with the server. Sign-out revokes the refresh session and clears credentials from secure storage.',
             textAlign: TextAlign.center,
             style: TextStyle(color: CovenantColors.muted, fontSize: 12, height: 1.4)),
         ),
