@@ -36,7 +36,7 @@ void main() {
     );
     await tester.pumpWidget(MaterialApp(home: ChatScreen(conversation: conversation)));
     await tester.enterText(find.byType(TextField), 'Hello Grace');
-    await tester.tap(find.byTooltip('Send locally'));
+    await tester.tap(find.byTooltip('Send message'));
     await tester.pump();
     expect(find.text('Hello Grace'), findsOneWidget);
     expect(find.textContaining('Sending locally'), findsOneWidget);
