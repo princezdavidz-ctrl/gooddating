@@ -72,5 +72,44 @@ class NotificationsApiClient {
     await _request('PATCH', 'notifications/read-all');
   }
 
+  Future<void> registerDeviceToken(String token) async {
+    await _deviceTokenRequest('POST', token);
+  }
+
+  Future<void> unregisterDeviceToken(String token) async {
+    await _deviceTokenRequest('DELETE', token);
+  }
+
+  Future<void> _deviceTokenRequest(String method, String token) async {
+    final normalizedToken = token.trim();
+    if (normalizedToken.isEmpty) {
+      throw const CovenantApiException('A device token is required.');
+    }
+
+    final headers = await _headers();
+    final uri = _uri('notifications/device-tokens');
+    final response = method == 'POST'
+        ? await _http.post(
+            uri,
+            headers: headers,
+            body: jsonEncode({'token': normalizedToken}),
+          )
+        : await _http.delete(
+            uri,
+            headers: headers,
+            body: jsonEncode({'token': normalizedToken}),
+          );
+
+    final dynamic decoded =
+        response.body.isEmpty ? null : jsonDecode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final message = decoded is Map<String, dynamic>
+          ? (decoded['message']?.toString() ??
+              'Unable to update this device registration.')
+          : 'Unable to update this device registration.';
+      throw CovenantApiException(message, statusCode: response.statusCode);
+    }
+  }
+
   void close() => _http.close();
 }
