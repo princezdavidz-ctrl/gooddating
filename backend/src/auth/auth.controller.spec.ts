@@ -7,7 +7,8 @@ describe('AuthController', () => {
   let controller: AuthController;
   const auth = {
     register: jest.fn(), login: jest.fn(), resendOtp: jest.fn(), verifyOtp: jest.fn(),
-    refresh: jest.fn(), logout: jest.fn(), me: jest.fn(), requestPasswordReset: jest.fn(), confirmPasswordReset: jest.fn(),
+    refresh: jest.fn(), logout: jest.fn(), me: jest.fn(), requestPasswordReset: jest.fn(),
+    confirmPasswordReset: jest.fn(), requestAccountDeletion: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -49,5 +50,12 @@ describe('AuthController', () => {
     const dto = { challengeId: '00000000-0000-4000-8000-000000000001', code: '123456' };
     auth.verifyOtp.mockResolvedValue({ accessToken: 'access' });
     await expect(controller.verifyOtp(dto)).resolves.toEqual({ accessToken: 'access' });
+  });
+
+  it('forwards the authenticated account deletion request', async () => {
+    auth.requestAccountDeletion.mockResolvedValue({ message: 'Account deletion requested.' });
+    const req = { user: { id: 'member-id' } } as any;
+    await expect(controller.requestAccountDeletion(req)).resolves.toEqual({ message: 'Account deletion requested.' });
+    expect(auth.requestAccountDeletion).toHaveBeenCalledWith('member-id');
   });
 });
