@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
 import { Request } from 'express';
 import { AuthService } from './auth.service';
 import { AccessTokenGuard } from './access-token.guard';
@@ -48,6 +48,13 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   logout(@Req() req: Request & { user: { id: string } }, @Body() dto: RefreshDto) {
     return this.auth.logout(req.user.id, dto.refreshToken);
+  }
+
+  @Delete('me')
+  @UseGuards(AccessTokenGuard)
+  @HttpCode(HttpStatus.OK)
+  requestAccountDeletion(@Req() req: Request & { user: { id: string } }) {
+    return this.auth.requestAccountDeletion(req.user.id);
   }
 
   @Get('me')
