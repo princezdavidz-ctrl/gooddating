@@ -102,6 +102,7 @@ model User {
   sentMessages       Message[]       @relation("MessageSender")
   reportsSubmitted   MemberReport[]  @relation("ReportReporter")
   reportsReceived    MemberReport[]  @relation("ReportReported")
+  moderationActions  ReportModerationEvent[]
   notifications      UserNotification[]
   pushTokens         DevicePushToken[]
   deletionRequestedAt DateTime?
@@ -268,6 +269,8 @@ model MemberReport {
   updatedAt       DateTime     @updatedAt
   reporter        User         @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
   reportedUser    User         @relation("ReportReported", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  moderationEvents ReportModerationEvent[]
+
 
   @@index([reporterId, createdAt])
   @@index([reportedUserId, status, createdAt])
@@ -317,4 +320,18 @@ model DevicePushToken {
   user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, enabled])
+}
+
+model ReportModerationEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  reportId       String       @db.Uuid
+  moderatorId    String       @db.Uuid
+  previousStatus ReportStatus
+  newStatus      ReportStatus
+  createdAt      DateTime     @default(now())
+  report         MemberReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  moderator      User         @relation(fields: [moderatorId], references: [id], onDelete: Restrict)
+
+  @@index([reportId, createdAt])
+  @@index([moderatorId, createdAt])
 }
