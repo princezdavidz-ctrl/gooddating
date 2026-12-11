@@ -252,6 +252,36 @@ export class AuthService {
     });
   }
 
+  async requestAccountDeletion(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, status: true, deletionRequestedAt: true },
+    });
+    if (!user || user.status !== AccountStatus.ACTIVE) {
+      throw new UnauthorizedException('This account is not active.');
+    }
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { status: AccountStatus.DELETION_REQUESTED, deletionRequestedAt: now },
+      }),
+      this.prisma.refreshSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      }),
+      this.prisma.otpChallenge.updateMany({
+        where: { userId, consumedAt: null },
+        data: { consumedAt: now },
+      }),
+      this.prisma.devicePushToken.updateMany({
+        where: { userId, enabled: true },
+        data: { enabled: false },
+      }),
+    ]);
+    return { message: 'Account deletion requested. Your sessions have been revoked.' };
+  }
+
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },

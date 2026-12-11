@@ -24,6 +24,18 @@ class AuthApiClient {
     );
   }
 
+  Future<Map<String, String>> _authHeaders() async {
+    final accessToken = await _sessionStore.readAccessToken();
+    if (accessToken == null || accessToken.isEmpty) {
+      throw const CovenantApiException('Sign in to manage your account.');
+    }
+    return {
+      'Authorization': 'Bearer $accessToken',
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    };
+  }
+
   Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) async {
     if (baseUrl.trim().isEmpty) {
       throw const CovenantApiException(
@@ -157,6 +169,24 @@ class AuthApiClient {
     }
     await _sessionStore.clear();
     return false;
+  }
+
+  Future<void> requestAccountDeletion() async {
+    if (baseUrl.trim().isEmpty) {
+      throw const CovenantApiException('Covenant API is not configured.');
+    }
+    final response = await _http.delete(
+      _uri('me'),
+      headers: await _authHeaders(),
+    );
+    final dynamic decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final message = decoded is Map<String, dynamic>
+          ? (decoded['message']?.toString() ?? 'Unable to request account deletion.')
+          : 'Unable to request account deletion.';
+      throw CovenantApiException(message, statusCode: response.statusCode);
+    }
+    await _sessionStore.clear();
   }
 
   Future<void> logout() async {

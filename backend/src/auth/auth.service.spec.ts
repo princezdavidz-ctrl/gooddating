@@ -1,13 +1,13 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { OtpPurpose } from '@prisma/client';
+import { AccountStatus, OtpPurpose } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailOtpService } from './email-otp.service';
 import { AuthService } from './auth.service';
 
-describe('AuthService password recovery', () => {
+describe('AuthService password recovery and account lifecycle', () => {
   const userId = '11111111-1111-4111-8111-111111111111';
   const challengeId = '22222222-2222-4222-8222-222222222222';
   let prisma: any;
@@ -28,6 +28,9 @@ describe('AuthService password recovery', () => {
         delete: jest.fn().mockResolvedValue({}),
       },
       refreshSession: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      devicePushToken: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       $transaction: jest.fn().mockResolvedValue([]),
@@ -81,5 +84,34 @@ describe('AuthService password recovery', () => {
     expect(prisma.refreshSession.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { userId, revokedAt: null },
     }));
+  });
+
+  it('marks an account for deletion and revokes sessions, OTP challenges and push tokens', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: userId, status: AccountStatus.ACTIVE, deletionRequestedAt: null });
+
+    await expect(service.requestAccountDeletion(userId)).resolves.toEqual({
+      message: 'Account deletion requested. Your sessions have been revoked.',
+    });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: userId },
+      data: expect.objectContaining({ status: AccountStatus.DELETION_REQUESTED, deletionRequestedAt: expect.any(Date) }),
+    }));
+    expect(prisma.refreshSession.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId, revokedAt: null },
+    }));
+    expect(prisma.otpChallenge.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId, consumedAt: null },
+    }));
+    expect(prisma.devicePushToken.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId, enabled: true },
+      data: { enabled: false },
+    }));
+  });
+
+  it('does not accept a deletion request for an inactive account', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: userId, status: AccountStatus.DELETION_REQUESTED });
+    await expect(service.requestAccountDeletion(userId)).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
