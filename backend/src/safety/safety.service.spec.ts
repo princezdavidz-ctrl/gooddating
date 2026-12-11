@@ -6,10 +6,13 @@ import { SafetyService } from './safety.service';
 describe('SafetyService', () => {
   const reporterId = '11111111-1111-4111-8111-111111111111';
   const reportedUserId = '22222222-2222-4222-8222-222222222222';
+  const moderatorId = '33333333-3333-4333-8333-333333333333';
   let prisma: any;
   let service: SafetyService;
+  const originalModeratorIds = process.env.COVENANT_MODERATOR_USER_IDS;
 
   beforeEach(() => {
+    process.env.COVENANT_MODERATOR_USER_IDS = moderatorId;
     prisma = {
       user: {
         findUnique: jest.fn()
@@ -18,6 +21,8 @@ describe('SafetyService', () => {
       },
       memberReport: {
         findFirst: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn(),
+        update: jest.fn().mockResolvedValue({ id: 'report-1', status: 'UNDER_REVIEW', updatedAt: new Date() }),
         create: jest.fn().mockResolvedValue({
           id: 'report-1',
           reason: ReportReason.HARASSMENT,
@@ -28,6 +33,11 @@ describe('SafetyService', () => {
       },
     };
     service = new SafetyService(prisma as PrismaService);
+  });
+
+  afterAll(() => {
+    if (originalModeratorIds === undefined) delete process.env.COVENANT_MODERATOR_USER_IDS;
+    else process.env.COVENANT_MODERATOR_USER_IDS = originalModeratorIds;
   });
 
   it('stores a verified member report with normalized details', async () => {
@@ -87,5 +97,36 @@ describe('SafetyService', () => {
       reportedUserId,
       reason: ReportReason.FAKE_PROFILE,
     })).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('denies moderation queue access to non-moderators', async () => {
+    await expect(service.listModerationQueue(reporterId)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.memberReport.findMany).not.toHaveBeenCalled();
+  });
+
+  it('returns only open and in-review reports to moderators', async () => {
+    await service.listModerationQueue(moderatorId, 500);
+    expect(prisma.memberReport.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { status: { in: ['OPEN', 'UNDER_REVIEW'] } },
+      take: 100,
+      orderBy: { createdAt: 'asc' },
+    }));
+  });
+
+  it('allows a moderator to move an open report into review', async () => {
+    prisma.memberReport.findUnique.mockResolvedValue({ id: 'report-1', status: 'OPEN' });
+    await service.updateReportStatus(moderatorId, 'report-1', 'UNDER_REVIEW');
+    expect(prisma.memberReport.update).toHaveBeenCalledWith({
+      where: { id: 'report-1' },
+      data: { status: 'UNDER_REVIEW' },
+      select: { id: true, status: true, updatedAt: true },
+    });
+  });
+
+  it('prevents moderators from changing a closed report', async () => {
+    prisma.memberReport.findUnique.mockResolvedValue({ id: 'report-1', status: 'RESOLVED' });
+    await expect(service.updateReportStatus(moderatorId, 'report-1', 'UNDER_REVIEW'))
+      .rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.memberReport.update).not.toHaveBeenCalled();
   });
 });
