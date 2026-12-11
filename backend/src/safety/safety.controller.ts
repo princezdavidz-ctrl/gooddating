@@ -25,6 +25,11 @@ export class SafetyController {
     return this.safety.listModerationQueue(req.user.id, Number.isFinite(parsedLimit) ? parsedLimit : 50);
   }
 
+  @Get('moderation/reports/:reportId/history')
+  listReportModerationHistory(@Req() req: any, @Param('reportId') reportId: string) {
+    return this.safety.listReportModerationHistory(req.user.id, reportId);
+  }
+
   @Patch('moderation/reports/:reportId/status')
   updateReportStatus(
     @Req() req: any,
