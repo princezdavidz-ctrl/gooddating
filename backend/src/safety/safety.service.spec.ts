@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ReportReason } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SafetyService } from './safety.service';
@@ -17,6 +17,7 @@ describe('SafetyService', () => {
           .mockResolvedValueOnce({ id: reportedUserId, status: 'ACTIVE' }),
       },
       memberReport: {
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({
           id: 'report-1',
           reason: ReportReason.HARASSMENT,
@@ -36,6 +37,10 @@ describe('SafetyService', () => {
       details: '  Repeated unwanted messages  ',
     });
     expect(result.status).toBe('OPEN');
+    expect(prisma.memberReport.findFirst).toHaveBeenCalledWith({
+      where: { reporterId, reportedUserId, status: { in: ['OPEN', 'UNDER_REVIEW'] } },
+      select: { id: true },
+    });
     expect(prisma.memberReport.create).toHaveBeenCalledWith(expect.objectContaining({
       data: {
         reporterId,
@@ -44,6 +49,15 @@ describe('SafetyService', () => {
         details: 'Repeated unwanted messages',
       },
     }));
+  });
+
+  it('rejects duplicate active reports for the same member', async () => {
+    prisma.memberReport.findFirst.mockResolvedValueOnce({ id: 'existing-report' });
+    await expect(service.createReport(reporterId, {
+      reportedUserId,
+      reason: ReportReason.OTHER,
+    })).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.memberReport.create).not.toHaveBeenCalled();
   });
 
   it('rejects self-reporting', async () => {
