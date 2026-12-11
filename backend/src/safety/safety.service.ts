@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateReportDto } from './dto/create-report.dto';
 
@@ -25,6 +25,18 @@ export class SafetyService {
     });
     if (!target || target.status === 'DELETED') {
       throw new NotFoundException('Member not found.');
+    }
+
+    const existing = await this.prisma.memberReport.findFirst({
+      where: {
+        reporterId,
+        reportedUserId: dto.reportedUserId,
+        status: { in: ['OPEN', 'UNDER_REVIEW'] },
+      },
+      select: { id: true },
+    });
+    if (existing) {
+      throw new ConflictException('You already have an active report for this member.');
     }
 
     return this.prisma.memberReport.create({
