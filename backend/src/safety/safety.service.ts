@@ -6,6 +6,54 @@ import { CreateReportDto } from './dto/create-report.dto';
 export class SafetyService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private assertModerator(userId: string) {
+    const moderatorIds = (process.env.COVENANT_MODERATOR_USER_IDS ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean);
+    if (!moderatorIds.includes(userId)) {
+      throw new ForbiddenException('Moderator access is required.');
+    }
+  }
+
+  async listModerationQueue(userId: string, limit = 50) {
+    this.assertModerator(userId);
+    return this.prisma.memberReport.findMany({
+      where: { status: { in: ['OPEN', 'UNDER_REVIEW'] } },
+      orderBy: { createdAt: 'asc' },
+      take: Math.min(Math.max(limit, 1), 100),
+      select: {
+        id: true,
+        reason: true,
+        details: true,
+        status: true,
+        createdAt: true,
+        reporter: { select: { id: true, profile: { select: { fullName: true } } } },
+        reportedUser: { select: { id: true, status: true, profile: { select: { fullName: true } } } },
+      },
+    });
+  }
+
+  async updateReportStatus(userId: string, reportId: string, status: 'UNDER_REVIEW' | 'RESOLVED' | 'DISMISSED') {
+    this.assertModerator(userId);
+    const report = await this.prisma.memberReport.findUnique({
+      where: { id: reportId },
+      select: { id: true, status: true },
+    });
+    if (!report) throw new NotFoundException('Report not found.');
+    if (report.status === 'RESOLVED' || report.status === 'DISMISSED') {
+      throw new ConflictException('This report has already been closed.');
+    }
+    if (status === report.status) {
+      throw new BadRequestException('The report already has this status.');
+    }
+    return this.prisma.memberReport.update({
+      where: { id: reportId },
+      data: { status },
+      select: { id: true, status: true, updatedAt: true },
+    });
+  }
+
   async createReport(reporterId: string, dto: CreateReportDto) {
     if (reporterId === dto.reportedUserId) {
       throw new BadRequestException('You cannot report your own account.');
