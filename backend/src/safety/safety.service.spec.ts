@@ -19,10 +19,13 @@ describe('SafetyService', () => {
           .mockResolvedValueOnce({ status: 'ACTIVE', emailVerifiedAt: new Date(), phoneVerifiedAt: null })
           .mockResolvedValueOnce({ id: reportedUserId, status: 'ACTIVE' }),
       },
+      $transaction: jest.fn((callback: any) => callback(prisma)),
+      reportModerationEvent: { findMany: jest.fn().mockResolvedValue([]), create: jest.fn().mockResolvedValue({ id: 'event-1' }) },
       memberReport: {
         findFirst: jest.fn().mockResolvedValue(null),
         findUnique: jest.fn(),
         update: jest.fn().mockResolvedValue({ id: 'report-1', status: 'UNDER_REVIEW', updatedAt: new Date() }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({
           id: 'report-1',
           reason: ReportReason.HARASSMENT,
@@ -113,14 +116,34 @@ describe('SafetyService', () => {
     }));
   });
 
-  it('allows a moderator to move an open report into review', async () => {
-    prisma.memberReport.findUnique.mockResolvedValue({ id: 'report-1', status: 'OPEN' });
+  it('records an atomic audit event when a moderator changes report status', async () => {
+    prisma.memberReport.findUnique
+      .mockResolvedValueOnce({ id: 'report-1', status: 'OPEN' })
+      .mockResolvedValueOnce({ id: 'report-1', status: 'UNDER_REVIEW', updatedAt: new Date() });
     await service.updateReportStatus(moderatorId, 'report-1', 'UNDER_REVIEW');
-    expect(prisma.memberReport.update).toHaveBeenCalledWith({
-      where: { id: 'report-1' },
+    expect(prisma.$transaction).toHaveBeenCalled();
+    expect(prisma.memberReport.updateMany).toHaveBeenCalledWith({
+      where: { id: 'report-1', status: 'OPEN' },
       data: { status: 'UNDER_REVIEW' },
-      select: { id: true, status: true, updatedAt: true },
     });
+    expect(prisma.reportModerationEvent.create).toHaveBeenCalledWith({
+      data: {
+        reportId: 'report-1',
+        moderatorId,
+        previousStatus: 'OPEN',
+        newStatus: 'UNDER_REVIEW',
+      },
+    });
+  });
+
+  it('returns moderation history to moderators only', async () => {
+    prisma.memberReport.findUnique.mockResolvedValue({ id: 'report-1' });
+    await service.listReportModerationHistory(moderatorId, 'report-1');
+    expect(prisma.reportModerationEvent.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { reportId: 'report-1' },
+      orderBy: { createdAt: 'asc' },
+    }));
+    await expect(service.listReportModerationHistory(reporterId, 'report-1')).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('prevents moderators from changing a closed report', async () => {
