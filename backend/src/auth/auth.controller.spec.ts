@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtService } from '@nestjs/jwt';
+import { AccessTokenGuard } from './access-token.guard';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -17,6 +18,7 @@ describe('AuthController', () => {
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: JwtService, useValue: { verifyAsync: jest.fn() } },
+        { provide: AccessTokenGuard, useValue: { canActivate: jest.fn().mockResolvedValue(true) } },
       ],
     }).compile();
     controller = module.get(AuthController);
