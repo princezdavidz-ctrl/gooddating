@@ -34,23 +34,56 @@ export class SafetyService {
     });
   }
 
+  async listReportModerationHistory(userId: string, reportId: string) {
+    this.assertModerator(userId);
+    const report = await this.prisma.memberReport.findUnique({ where: { id: reportId }, select: { id: true } });
+    if (!report) throw new NotFoundException('Report not found.');
+    return this.prisma.reportModerationEvent.findMany({
+      where: { reportId },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true, previousStatus: true, newStatus: true, createdAt: true,
+        moderator: { select: { id: true, profile: { select: { fullName: true } } } },
+      },
+    });
+  }
+
   async updateReportStatus(userId: string, reportId: string, status: 'UNDER_REVIEW' | 'RESOLVED' | 'DISMISSED') {
     this.assertModerator(userId);
-    const report = await this.prisma.memberReport.findUnique({
-      where: { id: reportId },
-      select: { id: true, status: true },
-    });
-    if (!report) throw new NotFoundException('Report not found.');
-    if (report.status === 'RESOLVED' || report.status === 'DISMISSED') {
-      throw new ConflictException('This report has already been closed.');
-    }
-    if (status === report.status) {
-      throw new BadRequestException('The report already has this status.');
-    }
-    return this.prisma.memberReport.update({
-      where: { id: reportId },
-      data: { status },
-      select: { id: true, status: true, updatedAt: true },
+    return this.prisma.$transaction(async (tx) => {
+      const report = await tx.memberReport.findUnique({
+        where: { id: reportId },
+        select: { id: true, status: true },
+      });
+      if (!report) throw new NotFoundException('Report not found.');
+      if (report.status === 'RESOLVED' || report.status === 'DISMISSED') {
+        throw new ConflictException('This report has already been closed.');
+      }
+      if (status === report.status) {
+        throw new BadRequestException('The report already has this status.');
+      }
+
+      const update = await tx.memberReport.updateMany({
+        where: { id: reportId, status: report.status },
+        data: { status },
+      });
+      if (update.count !== 1) {
+        throw new ConflictException('The report changed while this moderation action was being processed.');
+      }
+
+      await tx.reportModerationEvent.create({
+        data: {
+          reportId,
+          moderatorId: userId,
+          previousStatus: report.status,
+          newStatus: status,
+        },
+      });
+
+      return tx.memberReport.findUnique({
+        where: { id: reportId },
+        select: { id: true, status: true, updatedAt: true },
+      });
     });
   }
 
