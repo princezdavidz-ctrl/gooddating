@@ -10,6 +10,7 @@
 - `POST /api/v1/auth/refresh`: rotate a single-use refresh token.
 - `POST /api/v1/auth/logout`: revoke the supplied refresh session; requires a valid access token.
 - `GET /api/v1/auth/me`: return the authenticated account; requires a valid access token.
+- `DELETE /api/v1/auth/me`: request account deletion; requires a valid access token.
 
 ## Registration request
 ```json
@@ -37,6 +38,11 @@ OTP verification request
 }
 ```
 
+## Account deletion request
+Send `DELETE /api/v1/auth/me` with the authenticated bearer token and no request body. The API marks the account `DELETION_REQUESTED`, records the request time, revokes all refresh sessions, consumes outstanding OTP challenges and disables registered push tokens. Access-token validation also checks that the account remains `ACTIVE`, so existing access tokens stop working immediately.
+
+This is a soft-deletion request, not an immediate hard delete. A documented retention schedule, legal-hold process and final anonymization/permanent-deletion worker must be approved and implemented before public launch.
+
 ## Security controls in this milestone
 - Registration rejects users younger than 18.
 - Registration requires explicit Terms and Privacy acceptance and records both acceptance timestamps and document versions.
@@ -47,11 +53,12 @@ OTP verification request
 - Login requires password validation followed by email OTP.
 - Access JWTs and refresh JWTs use separate secrets.
 - Refresh tokens are stored as SHA-256 hashes and rotated with a conditional single-use revocation.
-- Protected endpoints validate access-token type and signature.
+- Protected endpoints validate access-token type, signature and active account status.
 - Global DTO validation rejects unknown request properties.
+- Account deletion requests revoke refresh sessions and disable push tokens transactionally.
 
 ## Required environment
 Set `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` to different, high-entropy secrets of at least 32 characters. Configure SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD and SMTP_FROM. Never commit real secrets.
 
 ## Operational caveats
-Email OTP delivery requires working SMTP credentials. Phone/SMS OTP is not implemented. Add distributed rate limiting, abuse monitoring, email-change verification, device/session management, security audit logging and penetration testing before production. Authentication has not been run against a live PostgreSQL instance in this repository change.
+Email OTP delivery requires working SMTP credentials. Phone/SMS OTP is not implemented. Add distributed rate limiting, abuse monitoring, email-change verification, device/session management, security audit logging and penetration testing before production. The account deletion worker and final retention/anonymization policy are still outstanding.

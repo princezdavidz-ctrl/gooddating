@@ -193,13 +193,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.delete_outline, color: Colors.red),
             title: const Text('Delete account', style: TextStyle(color: Colors.red)),
-            subtitle: const Text('Request permanent account deletion'),
+            subtitle: const Text('Permanently remove your Covenant account'),
             onTap: () => _confirm(
               'Delete your account?',
-              'Account deletion is permanent. Your profile, matches and messages may be removed according to the final data-retention policy. This prototype does not submit a deletion request.',
+              'Your account will be disabled immediately. Your data will be deleted or retained only as required by the applicable retention and legal policies.',
               action: 'I understand',
               destructive: true,
-              onConfirm: () => _message('Account deletion request is not connected yet.'),
+              onConfirm: _performAccountDeletion,
             ),
           ),
         ]),
@@ -212,6 +212,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ],
     ),
   );
+
+  Future<void> _performAccountDeletion() async {
+    final client = AuthApiClient(
+      baseUrl: _apiBaseUrl,
+      sessionStore: _session,
+    );
+    try {
+      await client.requestAccountDeletion();
+      if (!mounted) return;
+      if (widget.onSignedOut != null) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        widget.onSignedOut!();
+      } else {
+        _message('Your account deletion request has been submitted.');
+      }
+    } on CovenantApiException catch (error) {
+      if (mounted) _message(error.message);
+    } catch (_) {
+      if (mounted) _message('Could not submit your deletion request. Please try again.');
+    } finally {
+      client.close();
+    }
+  }
 
   Future<void> _performSignOut() async {
     const apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
