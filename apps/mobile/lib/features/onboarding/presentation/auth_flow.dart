@@ -835,6 +835,8 @@ class _PasswordResetConfirmScreenState
   late String _challengeId;
   bool _loading = false;
   bool _resending = false;
+  bool _showPassword = false;
+  bool _showConfirmPassword = false;
   String? _error;
   String? _notice;
 
@@ -939,16 +941,28 @@ class _PasswordResetConfirmScreenState
           const SizedBox(height: 12),
           TextField(
             controller: _password,
-            obscureText: true,
-            decoration: const InputDecoration(
-                labelText: 'New password (at least 10 characters)'),
+            obscureText: !_showPassword,
+            decoration: InputDecoration(
+              labelText: 'New password (at least 10 characters)',
+              suffixIcon: IconButton(
+                tooltip: _showPassword ? 'Hide password' : 'Show password',
+                icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _showPassword = !_showPassword),
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _confirm,
-            obscureText: true,
-            decoration:
-                const InputDecoration(labelText: 'Confirm new password'),
+            obscureText: !_showConfirmPassword,
+            decoration: InputDecoration(
+              labelText: 'Confirm new password',
+              suffixIcon: IconButton(
+                tooltip: _showConfirmPassword ? 'Hide password' : 'Show password',
+                icon: Icon(_showConfirmPassword ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
+              ),
+            ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
