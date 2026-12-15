@@ -22,7 +22,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _likesNotifications = true;
   bool _matchesNotifications = true;
   bool _messagesNotifications = true;
-  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  static const _apiBaseUrl = String.fromEnvironment(
+    'COVENANT_API_BASE_URL',
+    defaultValue: 'https://covenant-api-qsx0.onrender.com',
+  );
   final _session = CovenantSessionStore();
 
   @override
@@ -57,9 +60,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _saveSettings() async {
     if (_apiBaseUrl.isEmpty) return;
-    final visibility = !_visible
-        ? 'HIDDEN'
-        : (_discoverable ? 'VISIBLE' : 'PAUSED');
+    final visibility =
+        !_visible ? 'HIDDEN' : (_discoverable ? 'VISIBLE' : 'PAUSED');
     try {
       await ProfileApiClient(
         baseUrl: _apiBaseUrl,
@@ -83,16 +85,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<void> _confirm(String title, String message, {required String action, required VoidCallback onConfirm, bool destructive = false}) async {
+  Future<void> _confirm(String title, String message,
+      {required String action,
+      required VoidCallback onConfirm,
+      bool destructive = false}) async {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
         content: Text(message),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel')),
           FilledButton(
-            style: destructive ? FilledButton.styleFrom(backgroundColor: Colors.red.shade700) : null,
+            style: destructive
+                ? FilledButton.styleFrom(backgroundColor: Colors.red.shade700)
+                : null,
             onPressed: () => Navigator.pop(context, true),
             child: Text(action),
           ),
@@ -104,114 +113,139 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Settings')),
-    body: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-      children: [
-        _section('Privacy and discovery', [
-          SwitchListTile(
-            value: _visible,
-            onChanged: (value) { setState(() => _visible = value); _saveSettings(); },
-            title: const Text('Show my profile'),
-            subtitle: const Text('Allow eligible members to discover your profile'),
-            activeColor: CovenantColors.burgundy,
-          ),
-          SwitchListTile(
-            value: _discoverable,
-            onChanged: (value) { setState(() => _discoverable = value); _saveSettings(); },
-            title: const Text('Appear in discovery'),
-            subtitle: const Text('Pause discovery without deleting your account'),
-            activeColor: CovenantColors.burgundy,
-          ),
-          SwitchListTile(
-            value: _showOnline,
-            onChanged: (value) { setState(() => _showOnline = value); _saveSettings(); },
-            title: const Text('Show online status'),
-            subtitle: const Text('Let matches see when you are active'),
-            activeColor: CovenantColors.burgundy,
-          ),
-          SwitchListTile(
-            value: _allowReadReceipts,
-            onChanged: (value) { setState(() => _allowReadReceipts = value); _saveSettings(); },
-            title: const Text('Read receipts'),
-            subtitle: const Text('Share when you have read a message'),
-            activeColor: CovenantColors.burgundy,
-          ),
-        ]),
-        _section('Notifications', [
-          ListTile(
-            leading: const Icon(Icons.notifications_outlined, color: CovenantColors.burgundy),
-            title: const Text('Notification preferences'),
-            subtitle: const Text('Manage likes, matches and messages'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _message('Notification preferences are available from the Notifications screen.'),
-          ),
-        ]),
-        _section('Account security', [
-          ListTile(
-            leading: const Icon(Icons.lock_outline, color: CovenantColors.burgundy),
-            title: const Text('Change password'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _changePassword,
-          ),
-          ListTile(
-            leading: const Icon(Icons.block_outlined, color: CovenantColors.burgundy),
-            title: const Text('Blocked members'),
-            subtitle: const Text('Review and unblock members'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _showBlockedMembers,
-          ),
-        ]),
-        _section('App preferences', [
-          SwitchListTile(
-            value: _darkMode,
-            onChanged: (value) {
-              setState(() => _darkMode = value);
-              _message('Theme preference is a prototype and is not applied yet.');
-            },
-            title: const Text('Dark appearance'),
-            subtitle: const Text('Use a darker colour scheme'),
-            activeColor: CovenantColors.burgundy,
-          ),
-          const ListTile(
-            leading: Icon(Icons.language_outlined, color: CovenantColors.burgundy),
-            title: Text('Language'),
-            subtitle: Text('English'),
-          ),
-        ]),
-        _section('Your account', [
-          ListTile(
-            leading: const Icon(Icons.logout, color: CovenantColors.burgundy),
-            title: const Text('Sign out'),
-            onTap: () => _confirm(
-              'Sign out?',
-              'You will need to sign in again to access Covenant.',
-              action: 'Sign out',
-              onConfirm: _performSignOut,
+        appBar: AppBar(title: const Text('Settings')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          children: [
+            _section('Privacy and discovery', [
+              SwitchListTile(
+                value: _visible,
+                onChanged: (value) {
+                  setState(() => _visible = value);
+                  _saveSettings();
+                },
+                title: const Text('Show my profile'),
+                subtitle: const Text(
+                    'Allow eligible members to discover your profile'),
+                activeColor: CovenantColors.burgundy,
+              ),
+              SwitchListTile(
+                value: _discoverable,
+                onChanged: (value) {
+                  setState(() => _discoverable = value);
+                  _saveSettings();
+                },
+                title: const Text('Appear in discovery'),
+                subtitle:
+                    const Text('Pause discovery without deleting your account'),
+                activeColor: CovenantColors.burgundy,
+              ),
+              SwitchListTile(
+                value: _showOnline,
+                onChanged: (value) {
+                  setState(() => _showOnline = value);
+                  _saveSettings();
+                },
+                title: const Text('Show online status'),
+                subtitle: const Text('Let matches see when you are active'),
+                activeColor: CovenantColors.burgundy,
+              ),
+              SwitchListTile(
+                value: _allowReadReceipts,
+                onChanged: (value) {
+                  setState(() => _allowReadReceipts = value);
+                  _saveSettings();
+                },
+                title: const Text('Read receipts'),
+                subtitle: const Text('Share when you have read a message'),
+                activeColor: CovenantColors.burgundy,
+              ),
+            ]),
+            _section('Notifications', [
+              ListTile(
+                leading: const Icon(Icons.notifications_outlined,
+                    color: CovenantColors.burgundy),
+                title: const Text('Notification preferences'),
+                subtitle: const Text('Manage likes, matches and messages'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _message(
+                    'Notification preferences are available from the Notifications screen.'),
+              ),
+            ]),
+            _section('Account security', [
+              ListTile(
+                leading: const Icon(Icons.lock_outline,
+                    color: CovenantColors.burgundy),
+                title: const Text('Change password'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _changePassword,
+              ),
+              ListTile(
+                leading: const Icon(Icons.block_outlined,
+                    color: CovenantColors.burgundy),
+                title: const Text('Blocked members'),
+                subtitle: const Text('Review and unblock members'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _showBlockedMembers,
+              ),
+            ]),
+            _section('App preferences', [
+              SwitchListTile(
+                value: _darkMode,
+                onChanged: (value) {
+                  setState(() => _darkMode = value);
+                  _message(
+                      'Theme preference is a prototype and is not applied yet.');
+                },
+                title: const Text('Dark appearance'),
+                subtitle: const Text('Use a darker colour scheme'),
+                activeColor: CovenantColors.burgundy,
+              ),
+              const ListTile(
+                leading: Icon(Icons.language_outlined,
+                    color: CovenantColors.burgundy),
+                title: Text('Language'),
+                subtitle: Text('English'),
+              ),
+            ]),
+            _section('Your account', [
+              ListTile(
+                leading:
+                    const Icon(Icons.logout, color: CovenantColors.burgundy),
+                title: const Text('Sign out'),
+                onTap: () => _confirm(
+                  'Sign out?',
+                  'You will need to sign in again to access Covenant.',
+                  action: 'Sign out',
+                  onConfirm: _performSignOut,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                title: const Text('Delete account',
+                    style: TextStyle(color: Colors.red)),
+                subtitle:
+                    const Text('Permanently remove your Covenant account'),
+                onTap: () => _confirm(
+                  'Delete your account?',
+                  'Your account will be disabled immediately. Your data will be deleted or retained only as required by the applicable retention and legal policies.',
+                  action: 'I understand',
+                  destructive: true,
+                  onConfirm: _performAccountDeletion,
+                ),
+              ),
+            ]),
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text(
+                  'Privacy and appearance preferences are not yet synchronised with the server. Sign-out revokes the refresh session and clears credentials from secure storage.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: CovenantColors.muted, fontSize: 12, height: 1.4)),
             ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.delete_outline, color: Colors.red),
-            title: const Text('Delete account', style: TextStyle(color: Colors.red)),
-            subtitle: const Text('Permanently remove your Covenant account'),
-            onTap: () => _confirm(
-              'Delete your account?',
-              'Your account will be disabled immediately. Your data will be deleted or retained only as required by the applicable retention and legal policies.',
-              action: 'I understand',
-              destructive: true,
-              onConfirm: _performAccountDeletion,
-            ),
-          ),
-        ]),
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
-          child: Text('Privacy and appearance preferences are not yet synchronised with the server. Sign-out revokes the refresh session and clears credentials from secure storage.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: CovenantColors.muted, fontSize: 12, height: 1.4)),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 
   Future<void> _performAccountDeletion() async {
     final client = AuthApiClient(
@@ -230,14 +264,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } on CovenantApiException catch (error) {
       if (mounted) _message(error.message);
     } catch (_) {
-      if (mounted) _message('Could not submit your deletion request. Please try again.');
+      if (mounted)
+        _message('Could not submit your deletion request. Please try again.');
     } finally {
       client.close();
     }
   }
 
   Future<void> _performSignOut() async {
-    const apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+    const apiBaseUrl = String.fromEnvironment(
+      'COVENANT_API_BASE_URL',
+      defaultValue: 'https://covenant-api-qsx0.onrender.com',
+    );
     final client = AuthApiClient(
       baseUrl: apiBaseUrl,
       sessionStore: CovenantSessionStore(),
@@ -249,31 +287,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Navigator.of(context).popUntil((route) => route.isFirst);
         widget.onSignedOut!();
       } else {
-        _message('You have been signed out. Your secure session has been cleared.');
+        _message(
+            'You have been signed out. Your secure session has been cleared.');
       }
     } catch (_) {
-      if (mounted) _message('Your session could not be cleared. Please try again.');
+      if (mounted)
+        _message('Your session could not be cleared. Please try again.');
     } finally {
       client.close();
     }
   }
 
   Widget _section(String title, List<Widget> children) => Card(
-    color: CovenantColors.surface,
-    elevation: 0,
-    margin: const EdgeInsets.only(bottom: 14),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: CovenantColors.border),
-    ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-        child: Text(title, style: const TextStyle(color: CovenantColors.burgundy, fontWeight: FontWeight.bold)),
-      ),
-      ...children,
-    ]),
-  );
+        color: CovenantColors.surface,
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: CovenantColors.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text(title,
+                style: const TextStyle(
+                    color: CovenantColors.burgundy,
+                    fontWeight: FontWeight.bold)),
+          ),
+          ...children,
+        ]),
+      );
 
   Future<void> _changePassword() async {
     final formKey = GlobalKey<FormState>();
@@ -286,38 +329,66 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: const Text('Change password'),
         content: Form(
           key: formKey,
-          child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextFormField(controller: current, obscureText: true, decoration: const InputDecoration(labelText: 'Current password'), validator: (v) => (v == null || v.isEmpty) ? 'Enter your current password' : null),
-            TextFormField(controller: next, obscureText: true, decoration: const InputDecoration(labelText: 'New password'), validator: (v) => (v == null || v.length < 8) ? 'Use at least 8 characters' : null),
-            TextFormField(controller: confirm, obscureText: true, decoration: const InputDecoration(labelText: 'Confirm new password'), validator: (v) => v != next.text ? 'Passwords do not match' : null),
+          child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(
+                controller: current,
+                obscureText: true,
+                decoration:
+                    const InputDecoration(labelText: 'Current password'),
+                validator: (v) => (v == null || v.isEmpty)
+                    ? 'Enter your current password'
+                    : null),
+            TextFormField(
+                controller: next,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'New password'),
+                validator: (v) => (v == null || v.length < 8)
+                    ? 'Use at least 8 characters'
+                    : null),
+            TextFormField(
+                controller: confirm,
+                obscureText: true,
+                decoration:
+                    const InputDecoration(labelText: 'Confirm new password'),
+                validator: (v) =>
+                    v != next.text ? 'Passwords do not match' : null),
           ])),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () {
-            if (formKey.currentState!.validate()) Navigator.pop(dialogContext, true);
-          }, child: const Text('Continue')),
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () {
+                if (formKey.currentState!.validate())
+                  Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Continue')),
         ],
       ),
     );
     current.dispose();
     next.dispose();
     confirm.dispose();
-    if (saved == true && mounted) _message('Password changes require the authentication service and are not connected yet.');
+    if (saved == true && mounted)
+      _message(
+          'Password changes require the authentication service and are not connected yet.');
   }
 
   void _showBlockedMembers() {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _BlockedMembersSheet(baseUrl: _apiBaseUrl, sessionStore: _session),
+      builder: (_) =>
+          _BlockedMembersSheet(baseUrl: _apiBaseUrl, sessionStore: _session),
     );
   }
 }
 
-
 class _BlockedMembersSheet extends StatefulWidget {
-  const _BlockedMembersSheet({required this.baseUrl, required this.sessionStore});
+  const _BlockedMembersSheet(
+      {required this.baseUrl, required this.sessionStore});
   final String baseUrl;
   final CovenantSessionStore sessionStore;
 
@@ -337,7 +408,10 @@ class _BlockedMembersSheetState extends State<_BlockedMembersSheet> {
   }
 
   Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final rows = await ProfileApiClient(
         baseUrl: widget.baseUrl,
@@ -360,52 +434,69 @@ class _BlockedMembersSheetState extends State<_BlockedMembersSheet> {
         sessionStore: widget.sessionStore,
       ).unblockMember(userId);
       if (mounted) {
-        setState(() => _members.removeWhere((member) => member['blockedId'] == userId));
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Member unblocked.')));
+        setState(() =>
+            _members.removeWhere((member) => member['blockedId'] == userId));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Member unblocked.')));
       }
     } on CovenantApiException catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not unblock this member.')),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not unblock this member.')),
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(_error!, textAlign: TextAlign.center),
-                  TextButton(onPressed: _load, child: const Text('Retry')),
-                ])
-              : _members.isEmpty
-                  ? const Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.block, size: 38, color: CovenantColors.gold),
-                      SizedBox(height: 12),
-                      Text('No blocked members', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                      SizedBox(height: 8),
-                      Text('Members you block will appear here.', textAlign: TextAlign.center),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+                  ? Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(_error!, textAlign: TextAlign.center),
+                      TextButton(onPressed: _load, child: const Text('Retry')),
                     ])
-                  : ListView(
-                      shrinkWrap: true,
-                      children: _members.map((member) {
-                        final id = member['blockedId']?.toString() ?? '';
-                        final blocked = member['blocked'] as Map<String, dynamic>? ?? {};
-                        final profile = blocked['profile'] as Map<String, dynamic>? ?? {};
-                        final name = profile['fullName']?.toString() ?? 'Covenant member';
-                        final city = profile['city']?.toString() ?? '';
-                        return ListTile(
-                          title: Text(name),
-                          subtitle: Text(city.isEmpty ? 'Member ID: $id' : city),
-                          trailing: TextButton(onPressed: () => _unblock(id), child: const Text('Unblock')),
-                        );
-                      }).toList(),
-                    ),
-    ),
-  );
+                  : _members.isEmpty
+                      ? const Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.block,
+                              size: 38, color: CovenantColors.gold),
+                          SizedBox(height: 12),
+                          Text('No blocked members',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 18)),
+                          SizedBox(height: 8),
+                          Text('Members you block will appear here.',
+                              textAlign: TextAlign.center),
+                        ])
+                      : ListView(
+                          shrinkWrap: true,
+                          children: _members.map((member) {
+                            final id = member['blockedId']?.toString() ?? '';
+                            final blocked =
+                                member['blocked'] as Map<String, dynamic>? ??
+                                    {};
+                            final profile =
+                                blocked['profile'] as Map<String, dynamic>? ??
+                                    {};
+                            final name = profile['fullName']?.toString() ??
+                                'Covenant member';
+                            final city = profile['city']?.toString() ?? '';
+                            return ListTile(
+                              title: Text(name),
+                              subtitle:
+                                  Text(city.isEmpty ? 'Member ID: $id' : city),
+                              trailing: TextButton(
+                                  onPressed: () => _unblock(id),
+                                  child: const Text('Unblock')),
+                            );
+                          }).toList(),
+                        ),
+        ),
+      );
 }

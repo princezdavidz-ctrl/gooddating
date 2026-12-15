@@ -31,7 +31,10 @@ class CovenantSessionGate extends StatefulWidget {
 }
 
 class _CovenantSessionGateState extends State<CovenantSessionGate> {
-  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  static const _apiBaseUrl = String.fromEnvironment(
+    'COVENANT_API_BASE_URL',
+    defaultValue: 'https://covenant-api-qsx0.onrender.com',
+  );
   bool? _signedIn;
 
   @override
@@ -79,7 +82,8 @@ class _CovenantSessionGateState extends State<CovenantSessionGate> {
       );
     }
     return _signedIn!
-        ? CovenantDashboard(onSignedOut: () => setState(() => _signedIn = false))
+        ? CovenantDashboard(
+            onSignedOut: () => setState(() => _signedIn = false))
         : const SplashScreen();
   }
 }

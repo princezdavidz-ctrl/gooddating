@@ -34,7 +34,10 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  static const _apiBaseUrl = String.fromEnvironment(
+    'COVENANT_API_BASE_URL',
+    defaultValue: 'https://covenant-api-qsx0.onrender.com',
+  );
   final _session = CovenantSessionStore();
   late List<CovenantNotification> _items;
   List<CovenantNotification> _remoteItems = [];
@@ -50,11 +53,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     super.initState();
     _items = List.of(widget.initialNotifications);
-    if (widget.initialNotifications.isEmpty && _apiBaseUrl.isNotEmpty) _loadNotifications();
+    if (widget.initialNotifications.isEmpty && _apiBaseUrl.isNotEmpty)
+      _loadNotifications();
   }
 
-  bool get _remoteMode => widget.initialNotifications.isEmpty && _apiBaseUrl.isNotEmpty;
-  List<CovenantNotification> get _allItems => widget.initialNotifications.isNotEmpty ? _items : _remoteItems;
+  bool get _remoteMode =>
+      widget.initialNotifications.isEmpty && _apiBaseUrl.isNotEmpty;
+  List<CovenantNotification> get _allItems =>
+      widget.initialNotifications.isNotEmpty ? _items : _remoteItems;
 
   CovenantNotification _fromJson(Map<String, dynamic> row) {
     final type = switch (row['type']?.toString()) {
@@ -68,23 +74,31 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       title: row['title']?.toString() ?? 'Covenant update',
       message: row['body']?.toString() ?? '',
       type: type,
-      createdAt: DateTime.tryParse(row['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      createdAt: DateTime.tryParse(row['createdAt']?.toString() ?? '') ??
+          DateTime.now(),
       read: row['readAt'] != null,
     );
   }
 
   Future<void> _loadNotifications() async {
-    setState(() { _loading = true; _loadError = null; });
-    final api = NotificationsApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    final api =
+        NotificationsApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
     try {
       final result = await api.getNotifications();
       if (!mounted) return;
       final rows = result['items'] as List<dynamic>? ?? [];
-      setState(() => _remoteItems = rows.map((row) => _fromJson(row as Map<String, dynamic>)).toList());
+      setState(() => _remoteItems =
+          rows.map((row) => _fromJson(row as Map<String, dynamic>)).toList());
     } on CovenantApiException catch (error) {
       if (mounted) setState(() => _loadError = error.message);
     } catch (_) {
-      if (mounted) setState(() => _loadError = 'Could not load notifications. Check your connection and try again.');
+      if (mounted)
+        setState(() => _loadError =
+            'Could not load notifications. Check your connection and try again.');
     } finally {
       api.close();
       if (mounted) setState(() => _loading = false);
@@ -104,11 +118,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _markRead(String id) async {
     if (_remoteMode) {
-      final api = NotificationsApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+      final api =
+          NotificationsApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
       try {
         await api.markRead(id);
       } on CovenantApiException catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        if (mounted)
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(error.message)));
         return;
       } finally {
         api.close();
@@ -117,32 +134,43 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       if (_remoteMode) {
         _remoteItems = _remoteItems
-          .map((n) => n.id == id ? CovenantNotification(id: n.id, title: n.title, message: n.message, type: n.type, createdAt: n.createdAt, read: true) : n)
-          .toList();
+            .map((n) => n.id == id
+                ? CovenantNotification(
+                    id: n.id,
+                    title: n.title,
+                    message: n.message,
+                    type: n.type,
+                    createdAt: n.createdAt,
+                    read: true)
+                : n)
+            .toList();
       } else {
-      _items = _items
-          .map((n) => n.id == id
-              ? CovenantNotification(
-                  id: n.id,
-                  title: n.title,
-                  message: n.message,
-                  type: n.type,
-                  createdAt: n.createdAt,
-                  read: true,
-                )
-              : n)
-          .toList();
+        _items = _items
+            .map((n) => n.id == id
+                ? CovenantNotification(
+                    id: n.id,
+                    title: n.title,
+                    message: n.message,
+                    type: n.type,
+                    createdAt: n.createdAt,
+                    read: true,
+                  )
+                : n)
+            .toList();
       }
     });
   }
 
   Future<void> _markAll() async {
     if (_remoteMode) {
-      final api = NotificationsApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
+      final api =
+          NotificationsApiClient(baseUrl: _apiBaseUrl, sessionStore: _session);
       try {
         await api.markAllRead();
       } on CovenantApiException catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        if (mounted)
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(error.message)));
         return;
       } finally {
         api.close();
@@ -150,18 +178,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
     setState(() {
       if (_remoteMode) {
-        _remoteItems = _remoteItems.map((n) => CovenantNotification(id: n.id, title: n.title, message: n.message, type: n.type, createdAt: n.createdAt, read: true)).toList();
-      } else {
-      _items = _items
-          .map((n) => CovenantNotification(
+        _remoteItems = _remoteItems
+            .map((n) => CovenantNotification(
                 id: n.id,
                 title: n.title,
                 message: n.message,
                 type: n.type,
                 createdAt: n.createdAt,
-                read: true,
-              ))
-          .toList();
+                read: true))
+            .toList();
+      } else {
+        _items = _items
+            .map((n) => CovenantNotification(
+                  id: n.id,
+                  title: n.title,
+                  message: n.message,
+                  type: n.type,
+                  createdAt: n.createdAt,
+                  read: true,
+                ))
+            .toList();
       }
     });
   }
@@ -203,74 +239,119 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
-              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_loadError!, textAlign: TextAlign.center), TextButton(onPressed: _loadNotifications, child: const Text('Retry'))])))
+              ? Center(
+                  child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(_loadError!, textAlign: TextAlign.center),
+                        TextButton(
+                            onPressed: _loadNotifications,
+                            child: const Text('Retry'))
+                      ])))
               : Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                _FilterChip(label: 'All', selected: _filter == null, onTap: () => setState(() => _filter = null)),
-                _FilterChip(label: 'Matches', selected: _filter == CovenantNotificationType.match, onTap: () => setState(() => _filter = CovenantNotificationType.match)),
-                _FilterChip(label: 'Messages', selected: _filter == CovenantNotificationType.message, onTap: () => setState(() => _filter = CovenantNotificationType.message)),
-                _FilterChip(label: 'Likes', selected: _filter == CovenantNotificationType.like, onTap: () => setState(() => _filter = CovenantNotificationType.like)),
-                _FilterChip(label: 'Updates', selected: _filter == CovenantNotificationType.system, onTap: () => setState(() => _filter = CovenantNotificationType.system)),
-              ],
-            ),
-          ),
-          Expanded(
-            child: _filtered.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(28),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: Wrap(
+                        spacing: 8,
                         children: [
-                          const Icon(Icons.notifications_none_rounded, size: 56, color: CovenantColors.gold),
-                          const SizedBox(height: 14),
-                          Text('You’re all caught up', style: Theme.of(context).textTheme.titleLarge),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'New matches, messages and updates will appear here.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: CovenantColors.muted),
-                          ),
+                          _FilterChip(
+                              label: 'All',
+                              selected: _filter == null,
+                              onTap: () => setState(() => _filter = null)),
+                          _FilterChip(
+                              label: 'Matches',
+                              selected:
+                                  _filter == CovenantNotificationType.match,
+                              onTap: () => setState(() =>
+                                  _filter = CovenantNotificationType.match)),
+                          _FilterChip(
+                              label: 'Messages',
+                              selected:
+                                  _filter == CovenantNotificationType.message,
+                              onTap: () => setState(() =>
+                                  _filter = CovenantNotificationType.message)),
+                          _FilterChip(
+                              label: 'Likes',
+                              selected:
+                                  _filter == CovenantNotificationType.like,
+                              onTap: () => setState(() =>
+                                  _filter = CovenantNotificationType.like)),
+                          _FilterChip(
+                              label: 'Updates',
+                              selected:
+                                  _filter == CovenantNotificationType.system,
+                              onTap: () => setState(() =>
+                                  _filter = CovenantNotificationType.system)),
                         ],
                       ),
                     ),
-                  )
-                : ListView.separated(
-                    itemCount: _filtered.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final notification = _filtered[index];
-                      return ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: notification.read ? CovenantColors.surface : CovenantColors.blush,
-                          child: Icon(_icon(notification.type), color: CovenantColors.burgundy),
-                        ),
-                        title: Text(
-                          notification.title,
-                          style: TextStyle(fontWeight: notification.read ? FontWeight.normal : FontWeight.bold),
-                        ),
-                        subtitle: Text(notification.message),
-                        trailing: notification.read
-                            ? null
-                            : const Icon(Icons.circle, size: 9, color: CovenantColors.gold),
-                        onTap: () => _markRead(notification.id),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
+                    Expanded(
+                      child: _filtered.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(28),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.notifications_none_rounded,
+                                        size: 56, color: CovenantColors.gold),
+                                    const SizedBox(height: 14),
+                                    Text('You’re all caught up',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                      'New matches, messages and updates will appear here.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                          color: CovenantColors.muted),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : ListView.separated(
+                              itemCount: _filtered.length,
+                              separatorBuilder: (_, __) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, index) {
+                                final notification = _filtered[index];
+                                return ListTile(
+                                  leading: CircleAvatar(
+                                    backgroundColor: notification.read
+                                        ? CovenantColors.surface
+                                        : CovenantColors.blush,
+                                    child: Icon(_icon(notification.type),
+                                        color: CovenantColors.burgundy),
+                                  ),
+                                  title: Text(
+                                    notification.title,
+                                    style: TextStyle(
+                                        fontWeight: notification.read
+                                            ? FontWeight.normal
+                                            : FontWeight.bold),
+                                  ),
+                                  subtitle: Text(notification.message),
+                                  trailing: notification.read
+                                      ? null
+                                      : const Icon(Icons.circle,
+                                          size: 9, color: CovenantColors.gold),
+                                  onTap: () => _markRead(notification.id),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
     );
   }
 }
 
 class _FilterChip extends StatelessWidget {
-  const _FilterChip({required this.label, required this.selected, required this.onTap});
+  const _FilterChip(
+      {required this.label, required this.selected, required this.onTap});
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -304,7 +385,10 @@ class _NotificationSettings extends StatefulWidget {
 }
 
 class _NotificationSettingsState extends State<_NotificationSettings> {
-  static const _apiBaseUrl = String.fromEnvironment('COVENANT_API_BASE_URL');
+  static const _apiBaseUrl = String.fromEnvironment(
+    'COVENANT_API_BASE_URL',
+    defaultValue: 'https://covenant-api-qsx0.onrender.com',
+  );
   final _session = CovenantSessionStore();
   late bool _matches;
   late bool _messages;
@@ -335,15 +419,20 @@ class _NotificationSettingsState extends State<_NotificationSettings> {
       });
       _publishParent();
     } on CovenantApiException catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not load notification preferences.')),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Could not load notification preferences.')),
+        );
     }
   }
 
-  void _publishParent() => widget.onChanged(_matches, _messages, _likes, _system);
+  void _publishParent() =>
+      widget.onChanged(_matches, _messages, _likes, _system);
 
   Future<void> _publish() async {
     _publishParent();
@@ -358,11 +447,15 @@ class _NotificationSettingsState extends State<_NotificationSettings> {
         messagesNotifications: _messages,
       );
     } on CovenantApiException catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save notification preferences.')),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Could not save notification preferences.')),
+        );
     }
   }
 
