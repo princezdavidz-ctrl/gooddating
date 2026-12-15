@@ -5,7 +5,7 @@ export class VerifyOtpDto {
   challengeId!: string;
 
   @IsString()
-  @Length(6, 6)
-  @Matches(/^\d{6}$/)
+  @Length(5, 6)
+  @Matches(/^\d{5,6}$/)
   code!: string;
 }
