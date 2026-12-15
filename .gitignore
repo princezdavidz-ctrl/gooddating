@@ -16,6 +16,11 @@ backend/*.log
 build/
 .flutter/
 **/ios/Flutter/.last_build_id
+apps/mobile/.android-sdk/
+apps/mobile/.flutter-sdk/
+apps/mobile/pubspec.lock
+apps/mobile/ios/Flutter/
+apps/mobile/ios/Runner/GeneratedPluginRegistrant.*
 
 # IDE / OS
 .idea/
