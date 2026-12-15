@@ -65,7 +65,12 @@ class _CovenantSessionGateState extends State<CovenantSessionGate> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.favorite, size: 52, color: CovenantColors.burgundy),
+              Image.asset(
+                'assets/logo.png',
+                width: 52,
+                height: 52,
+                semanticLabel: 'Covenant logo',
+              ),
               SizedBox(height: 16),
               CircularProgressIndicator(color: CovenantColors.burgundy),
             ],

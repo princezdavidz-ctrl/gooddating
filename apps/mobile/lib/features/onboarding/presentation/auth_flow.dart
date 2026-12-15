@@ -16,14 +16,13 @@ class BrandMark extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
+        Image.asset(
+          'assets/logo.png',
+          key: const ValueKey('covenant-logo'),
           width: compact ? 58 : 78,
           height: compact ? 58 : 78,
-          decoration: const BoxDecoration(
-            color: CovenantColors.burgundy,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(Icons.favorite, color: CovenantColors.gold, size: compact ? 30 : 42),
+          fit: BoxFit.contain,
+          semanticLabel: 'Covenant logo',
         ),
         const SizedBox(height: 10),
         Text(
