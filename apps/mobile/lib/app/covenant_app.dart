@@ -60,7 +60,7 @@ class _CovenantSessionGateState extends State<CovenantSessionGate> {
   @override
   Widget build(BuildContext context) {
     if (_signedIn == null) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -71,8 +71,8 @@ class _CovenantSessionGateState extends State<CovenantSessionGate> {
                 height: 52,
                 semanticLabel: 'Covenant logo',
               ),
-              SizedBox(height: 16),
-              CircularProgressIndicator(color: CovenantColors.burgundy),
+              const SizedBox(height: 16),
+              const CircularProgressIndicator(color: CovenantColors.burgundy),
             ],
           ),
         ),
