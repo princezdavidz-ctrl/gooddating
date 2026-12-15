@@ -263,6 +263,7 @@ class _SignInScreenState extends State<SignInScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _loading = false;
+  bool _showPassword = false;
   String? _error;
 
   static const _apiBaseUrl = String.fromEnvironment(
@@ -329,10 +330,17 @@ class _SignInScreenState extends State<SignInScreen> {
           const SizedBox(height: 14),
           TextField(
             controller: _password,
-            obscureText: true,
+            obscureText: !_showPassword,
             autofillHints: const [AutofillHints.password],
-            decoration: const InputDecoration(
-                labelText: 'Password', prefixIcon: Icon(Icons.lock_outline)),
+            decoration: InputDecoration(
+              labelText: 'Password',
+              prefixIcon: const Icon(Icons.lock_outline),
+              suffixIcon: IconButton(
+                tooltip: _showPassword ? 'Hide password' : 'Show password',
+                icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _showPassword = !_showPassword),
+              ),
+            ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
@@ -377,6 +385,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   DateTime? _dateOfBirth;
   bool accepted = false;
   bool _loading = false;
+  bool _showPassword = false;
+  bool _showConfirmPassword = false;
   String? _error;
 
   static const _apiBaseUrl = String.fromEnvironment(
@@ -492,19 +502,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const SizedBox(height: 12),
           TextField(
             controller: _password,
-            obscureText: true,
+            obscureText: !_showPassword,
             autofillHints: const [AutofillHints.newPassword],
-            decoration: const InputDecoration(
-                labelText: 'Password (at least 10 characters)',
-                prefixIcon: Icon(Icons.lock_outline)),
+            decoration: InputDecoration(
+              labelText: 'Password (at least 10 characters)',
+              prefixIcon: const Icon(Icons.lock_outline),
+              suffixIcon: IconButton(
+                tooltip: _showPassword ? 'Hide password' : 'Show password',
+                icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _showPassword = !_showPassword),
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _confirmPassword,
-            obscureText: true,
-            decoration: const InputDecoration(
-                labelText: 'Confirm password',
-                prefixIcon: Icon(Icons.lock_outline)),
+            obscureText: !_showConfirmPassword,
+            decoration: InputDecoration(
+              labelText: 'Confirm password',
+              prefixIcon: const Icon(Icons.lock_outline),
+              suffixIcon: IconButton(
+                tooltip: _showConfirmPassword ? 'Hide password' : 'Show password',
+                icon: Icon(_showConfirmPassword ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
+              ),
+            ),
           ),
           const SizedBox(height: 8),
           CheckboxListTile(
@@ -526,6 +548,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ElevatedButton(
             onPressed: _loading ? null : _register,
             child: Text(_loading ? 'Creating account…' : 'Create account'),
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const SignInScreen()),
+              ),
+              child: const Text('Already have an account? Log in'),
+            ),
           ),
         ],
       );
@@ -803,6 +835,8 @@ class _PasswordResetConfirmScreenState
   late String _challengeId;
   bool _loading = false;
   bool _resending = false;
+  bool _showPassword = false;
+  bool _showConfirmPassword = false;
   String? _error;
   String? _notice;
 
@@ -907,16 +941,28 @@ class _PasswordResetConfirmScreenState
           const SizedBox(height: 12),
           TextField(
             controller: _password,
-            obscureText: true,
-            decoration: const InputDecoration(
-                labelText: 'New password (at least 10 characters)'),
+            obscureText: !_showPassword,
+            decoration: InputDecoration(
+              labelText: 'New password (at least 10 characters)',
+              suffixIcon: IconButton(
+                tooltip: _showPassword ? 'Hide password' : 'Show password',
+                icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _showPassword = !_showPassword),
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _confirm,
-            obscureText: true,
-            decoration:
-                const InputDecoration(labelText: 'Confirm new password'),
+            obscureText: !_showConfirmPassword,
+            decoration: InputDecoration(
+              labelText: 'Confirm new password',
+              suffixIcon: IconButton(
+                tooltip: _showConfirmPassword ? 'Hide password' : 'Show password',
+                icon: Icon(_showConfirmPassword ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
+              ),
+            ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
