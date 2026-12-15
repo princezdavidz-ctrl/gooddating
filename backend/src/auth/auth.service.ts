@@ -37,7 +37,7 @@ export class AuthService {
   private async issueOtp(userId: string, email: string, purpose: OtpPurpose) {
     const configuredStaticCode = this.config.get<string>('OTP_STATIC_CODE');
     const useStaticCode = this.config.get<string>('NODE_ENV', 'development') !== 'production'
-      && /^\\d{5,6}$/.test(configuredStaticCode ?? '');
+      && /^\d{5,6}$/.test(configuredStaticCode ?? '');
     const code = useStaticCode ? configuredStaticCode! : randomInt(0, 1_000_000).toString().padStart(6, '0');
     const ttl = Number(this.config.get<string>('OTP_TTL_MINUTES', '10'));
     const challenge = await this.prisma.otpChallenge.create({
