@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+final GlobalKey<ScaffoldMessengerState> covenantScaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
 import 'app_theme.dart';
 import '../core/network/auth_api_client.dart';
 import '../core/storage/covenant_session_store.dart';
@@ -16,6 +19,7 @@ class CovenantApp extends StatelessWidget {
     return MaterialApp(
       title: 'Covenant',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: covenantScaffoldMessengerKey,
       theme: CovenantTheme.light,
       home: CovenantSessionGate(initialSession: initialSession),
     );
