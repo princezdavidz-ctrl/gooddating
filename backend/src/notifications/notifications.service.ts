@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { NotificationType } from '@prisma/client';
-import { createSign } from 'node:crypto';
+import { sign } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 
 type FirebaseServiceAccount = {
@@ -45,7 +45,7 @@ export class NotificationsService {
     });
     // Push delivery is best-effort: a temporary FCM outage must not roll back
     // the in-app notification or the business operation that created it.
-    await this.sendPushToUser(userId, title, body, data ?? {}).catch(() => undefined);
+    void this.sendPushToUser(userId, title, body, data ?? {}).catch(() => undefined);
     return notification;
   }
 
@@ -199,10 +199,8 @@ export class NotificationsService {
         exp: now + 3600,
       }),
     ].join('.');
-    const signature = createSign('RSA-SHA256')
-      .update(unsigned)
-      .end()
-      .sign(account.private_key, 'base64url');
+    const signature = sign('RSA-SHA256', Buffer.from(unsigned), account.private_key)
+      .toString('base64url');
     const assertion = `${unsigned}.${signature}`;
     const tokenUri = account.token_uri || 'https://oauth2.googleapis.com/token';
     const response = await fetch(tokenUri, {
