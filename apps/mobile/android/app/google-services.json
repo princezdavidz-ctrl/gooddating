@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "446083440936",
+    "project_id": "covenant-af57a",
+    "storage_bucket": "covenant-af57a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:446083440936:android:a6af16342d2a650b8ef01d",
+        "android_client_info": {
+          "package_name": "com.covenant"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyDulOIIL0j0J_5eLkEIihFi2fswisQKUaA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
