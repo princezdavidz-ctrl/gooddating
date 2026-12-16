@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
 import 'app/covenant_app.dart';
+import 'core/notifications/covenant_push_notifications.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -23,5 +24,6 @@ Future<void> main() async {
     badge: true,
     sound: true,
   );
+  await covenantPushNotifications.initialize();
   runApp(const CovenantApp());
 }
