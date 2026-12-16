@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../notifications/covenant_push_notifications.dart';
 import '../storage/covenant_session_store.dart';
 import 'messaging_api_client.dart';
 
@@ -121,6 +122,7 @@ class AuthApiClient {
       accessToken: accessToken,
       refreshToken: refreshToken,
     );
+    await covenantPushNotifications.registerCurrentToken();
   }
 
   Future<bool> restoreSession() async {
@@ -142,7 +144,10 @@ class AuthApiClient {
 
     try {
       var response = await current(accessToken);
-      if (response.statusCode == 200) return true;
+      if (response.statusCode == 200) {
+        await covenantPushNotifications.registerCurrentToken();
+        return true;
+      }
       if (response.statusCode != 401 || refreshToken == null || refreshToken.isEmpty) {
         await _sessionStore.clear();
         return false;
@@ -156,7 +161,10 @@ class AuthApiClient {
       }
       await _sessionStore.saveSession(accessToken: nextAccess, refreshToken: nextRefresh);
       response = await current(nextAccess);
-      if (response.statusCode == 200) return true;
+      if (response.statusCode == 200) {
+        await covenantPushNotifications.registerCurrentToken();
+        return true;
+      }
     } on CovenantApiException catch (error) {
       if (error.statusCode != null && error.statusCode! >= 400 && error.statusCode! < 500) {
         await _sessionStore.clear();
@@ -186,10 +194,12 @@ class AuthApiClient {
           : 'Unable to request account deletion.';
       throw CovenantApiException(message, statusCode: response.statusCode);
     }
+    await covenantPushNotifications.unregisterCurrentToken();
     await _sessionStore.clear();
   }
 
   Future<void> logout() async {
+    await covenantPushNotifications.unregisterCurrentToken();
     final accessToken = await _sessionStore.readAccessToken();
     final refreshToken = await _sessionStore.readRefreshToken();
     if (accessToken != null && refreshToken != null && baseUrl.trim().isNotEmpty) {

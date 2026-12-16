@@ -1,9 +1,19 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { NotificationType } from '@prisma/client';
+import { sign } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+
+type FirebaseServiceAccount = {
+  project_id: string;
+  client_email: string;
+  private_key: string;
+  token_uri?: string;
+};
 
 @Injectable()
 export class NotificationsService {
+  private oauthToken?: { value: string; expiresAt: number };
+
   constructor(private readonly prisma: PrismaService) {}
 
   async createForUser(
@@ -30,9 +40,13 @@ export class NotificationsService {
           : true;
     if (!enabled) return null;
 
-    return this.prisma.userNotification.create({
+    const notification = await this.prisma.userNotification.create({
       data: { userId, type, title, body, data: data ?? undefined },
     });
+    // Push delivery is best-effort: a temporary FCM outage must not roll back
+    // the in-app notification or the business operation that created it.
+    void this.sendPushToUser(userId, title, body, data ?? {}).catch(() => undefined);
+    return notification;
   }
 
   async registerPushToken(userId: string, token: string) {
@@ -98,5 +112,114 @@ export class NotificationsService {
       data: { readAt: new Date() },
     });
     return { updated: result.count };
+  }
+
+  private async sendPushToUser(
+    userId: string,
+    title: string,
+    body: string,
+    data: Record<string, string>,
+  ): Promise<void> {
+    const tokens = await this.prisma.devicePushToken.findMany({
+      where: { userId, enabled: true, platform: 'ANDROID' },
+      select: { id: true, token: true },
+    });
+    if (!tokens.length) return;
+
+    const account = this.readFirebaseServiceAccount();
+    if (!account) return;
+    const accessToken = await this.getFirebaseAccessToken(account);
+    const endpoint = `https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`;
+
+    await Promise.all(tokens.map(async (device) => {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message: {
+            token: device.token,
+            notification: { title, body },
+            data: Object.fromEntries(
+              Object.entries(data).map(([key, value]) => [key, String(value)]),
+            ),
+            android: { priority: 'high' },
+          },
+        }),
+      });
+      if (response.ok) return;
+
+      const payload = await response.json().catch(() => ({})) as {
+        error?: { status?: string; message?: string };
+      };
+      const status = payload.error?.status ?? 'UNKNOWN';
+      if (status === 'NOT_FOUND' || status === 'UNREGISTERED') {
+        await this.prisma.devicePushToken.updateMany({
+          where: { id: device.id },
+          data: { enabled: false },
+        });
+      }
+      // Do not log device tokens, credentials, or raw FCM response bodies.
+      console.error(`Covenant FCM delivery failed (HTTP ${response.status}, ${status}).`);
+    }));
+  }
+
+  private readFirebaseServiceAccount(): FirebaseServiceAccount | null {
+    const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    const encoded = process.env.FIREBASE_SERVICE_ACCOUNT_JSON_BASE64;
+    if (!raw && !encoded) return null;
+    try {
+      const json = raw ?? Buffer.from(encoded!, 'base64').toString('utf8');
+      const account = JSON.parse(json) as FirebaseServiceAccount;
+      if (!account.project_id || !account.client_email || !account.private_key) {
+        throw new Error('Firebase service-account fields are incomplete.');
+      }
+      return account;
+    } catch {
+      console.error('Covenant FCM is disabled: Firebase service-account configuration is invalid.');
+      return null;
+    }
+  }
+
+  private async getFirebaseAccessToken(account: FirebaseServiceAccount): Promise<string> {
+    if (this.oauthToken && this.oauthToken.expiresAt > Date.now() + 60_000) {
+      return this.oauthToken.value;
+    }
+    const now = Math.floor(Date.now() / 1000);
+    const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const unsigned = [
+      encode({ alg: 'RS256', typ: 'JWT' }),
+      encode({
+        iss: account.client_email,
+        scope: 'https://www.googleapis.com/auth/firebase.messaging',
+        aud: account.token_uri || 'https://oauth2.googleapis.com/token',
+        iat: now,
+        exp: now + 3600,
+      }),
+    ].join('.');
+    const signature = sign('RSA-SHA256', Buffer.from(unsigned), account.private_key)
+      .toString('base64url');
+    const assertion = `${unsigned}.${signature}`;
+    const tokenUri = account.token_uri || 'https://oauth2.googleapis.com/token';
+    const response = await fetch(tokenUri, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion,
+      }),
+    });
+    if (!response.ok) {
+      console.error(`Covenant FCM OAuth failed (HTTP ${response.status}).`);
+      throw new Error('Unable to obtain Firebase messaging access token.');
+    }
+    const result = await response.json() as { access_token: string; expires_in?: number };
+    this.oauthToken = {
+      value: result.access_token,
+      expiresAt: Date.now() + (result.expires_in ?? 3600) * 1000,
+    };
+    return this.oauthToken.value;
   }
 }

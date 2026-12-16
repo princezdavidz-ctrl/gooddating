@@ -12,6 +12,7 @@ describe('NotificationsService', () => {
       userSettings: { findUnique: jest.fn().mockResolvedValue(null) },
       devicePushToken: {
         upsert: jest.fn().mockResolvedValue({ id: 'push-token-1', enabled: true }),
+        findMany: jest.fn().mockResolvedValue([]),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       userNotification: {
