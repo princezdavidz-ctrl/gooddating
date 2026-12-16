@@ -183,7 +183,6 @@ class AuthApiClient {
     if (baseUrl.trim().isEmpty) {
       throw const CovenantApiException('Covenant API is not configured.');
     }
-    await covenantPushNotifications.unregisterCurrentToken();
     final response = await _http.delete(
       _uri('me'),
       headers: await _authHeaders(),
@@ -195,6 +194,7 @@ class AuthApiClient {
           : 'Unable to request account deletion.';
       throw CovenantApiException(message, statusCode: response.statusCode);
     }
+    await covenantPushNotifications.unregisterCurrentToken();
     await _sessionStore.clear();
   }
 
