@@ -3,6 +3,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtService } from '@nestjs/jwt';
 import { AccessTokenGuard } from './access-token.guard';
+import { PrismaService } from '../prisma/prisma.service';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -18,6 +19,7 @@ describe('AuthController', () => {
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: JwtService, useValue: { verifyAsync: jest.fn() } },
+        { provide: PrismaService, useValue: {} },
         { provide: AccessTokenGuard, useValue: { canActivate: jest.fn().mockResolvedValue(true) } },
       ],
     }).compile();
