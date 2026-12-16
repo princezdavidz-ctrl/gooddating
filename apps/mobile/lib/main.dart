@@ -25,5 +25,16 @@ Future<void> main() async {
     sound: true,
   );
   await covenantPushNotifications.initialize();
+  FirebaseMessaging.onMessage.listen((message) {
+    final notification = message.notification;
+    if (notification != null) {
+      covenantScaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(
+          content: Text('${notification.title ?? 'Covenant'}: ${notification.body ?? ''}'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  });
   runApp(const CovenantApp());
 }
