@@ -4,7 +4,7 @@ services:
     runtime: node
     rootDir: backend
     plan: free
-    buildCommand: npm ci && npm run prisma:generate && npm run build
+    buildCommand: npm ci --include=dev && npm run prisma:generate && npm run build
     preDeployCommand: npm run prisma:migrate:deploy
     startCommand: npm run start:prod
     healthCheckPath: /api/v1/health
