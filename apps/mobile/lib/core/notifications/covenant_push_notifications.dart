@@ -13,7 +13,7 @@ class CovenantPushNotifications {
     FirebaseMessaging? messaging,
     CovenantSessionStore? sessionStore,
     http.Client? httpClient,
-  })  : _messaging = messaging ?? FirebaseMessaging.instance,
+  })  : _messaging = messaging,
         _sessionStore = sessionStore ?? CovenantSessionStore(),
         _http = httpClient ?? http.Client();
 
@@ -22,13 +22,14 @@ class CovenantPushNotifications {
     defaultValue: 'https://covenant-api-qsx0.onrender.com',
   );
 
-  final FirebaseMessaging _messaging;
+  FirebaseMessaging? _messaging;
+  FirebaseMessaging get _firebaseMessaging => _messaging ??= FirebaseMessaging.instance;
   final CovenantSessionStore _sessionStore;
   final http.Client _http;
   StreamSubscription<String>? _tokenSubscription;
 
   Future<void> initialize() async {
-    _tokenSubscription ??= _messaging.onTokenRefresh.listen((token) {
+    _tokenSubscription ??= _firebaseMessaging.onTokenRefresh.listen((token) {
       _registerToken(token);
     });
     await registerCurrentToken();
@@ -36,7 +37,7 @@ class CovenantPushNotifications {
 
   Future<void> registerCurrentToken() async {
     try {
-      final token = await _messaging.getToken();
+      final token = await _firebaseMessaging.getToken();
       if (token != null && token.isNotEmpty) await _registerToken(token);
     } catch (error) {
       debugPrint('Covenant push token registration deferred: $error');
